@@ -9,43 +9,43 @@
 - [ ] Clean-flash test matrix
 - [ ] Public release + working OTA
 
-## 0.2.0 — Daily driver
+## 0.2.0 — Performance & battery (chosen focus)
 
-The first feature pack, chosen because these are the things you touch every
-day.
+- [ ] **Performance panel**: Battery / Balanced / Performance profiles, live
+      CPU/GPU/thermal state, battery health, 80% charge limit
+- [ ] **Safe power tuning**: BluedMC GAME/LOW_POWER/EXPENSIVE_RENDERING hints,
+      ADPF hint sessions, AOD 60 Hz, WFD routing
+- [ ] **Thermal**: quiet_therm/TYPE_SKIN validation and profile tuning
+- [ ] **Memory**: zram/LMKD measurements; keep stock unless a test wins
+- [ ] **Background**: Doze/deviceidle audit, wakelock cleanup, Wi-Fi power save
+- [ ] **Baseline report**: fixed workloads, overnight drain, frame timing,
+      charging temperature
+- [ ] No regression in camera, calls, Dolby, ViPER or OTA
+
+See [PERFORMANCE.md](PERFORMANCE.md).
+
+## 0.3.0 — Audio & camera
 
 - [ ] **Audio & effects dashboard** in Settings: Dolby and ViPER toggles,
       presets, links to the advanced UIs; Quick Settings tiles
 - [ ] **Camera experience**: default camera chooser, Quick Settings camera tile,
       Aperture feature pass (grid/level, lens picker, stabilization, frame
       rate, watermark, high-res where Camera2 interop works)
-- [ ] **Performance panel**: Battery / Balanced / Performance profiles, battery
-      health, charge limit, live thermal/CPU state
-- [ ] **Safe power tuning**: BluedMC power hints, ADPF, thermal, zram/LMKD,
-      Doze audit
-- [ ] **Identity**: boot animation, wallpaper, About AmethystOS page, font and
-      icon polish
-- [ ] Baseline measurements and a before/after report
+- [ ] Test calls/VoIP/speaker/headphones with both effects enabled
+- [ ] Deeper native audio control if the apps expose stable intents
 
-See [FEATURES.md](FEATURES.md), [PERFORMANCE.md](PERFORMANCE.md) and
-[DESIGN.md](DESIGN.md).
+See [FEATURES.md](FEATURES.md).
 
-## 0.3.0 — HyperOS parity (the good parts)
+## 0.4.0 — Design & UI
 
-- [ ] App cloning via work profile (open alternative to dual apps)
-- [ ] Second space via work profile / secondary user
-- [ ] Call recording where legally allowed
-- [ ] IR blaster app
-- [ ] Gestures: double-tap to wake/sleep, three-finger screenshot, partial/long
-      screenshot
-- [ ] Sidebar / floating windows / game mode
-- [ ] Privacy dashboard and clipboard indicators
-- [ ] OSS kernel evaluation as a separate build
-- [ ] Deeper Camera2/high-res work if the HAL exposes it
+- [ ] Boot animation, wallpaper, About AmethystOS page
+- [ ] Font and icon polish, 0.8× motion, predictive back
+- [ ] AmethystOS Settings section (Performance, Audio, Desk, About)
+- [ ] Light/dark/dynamic color and 130% font-scale audit
 
-See the parity table in [FEATURES.md](FEATURES.md).
+See [DESIGN.md](DESIGN.md).
 
-## 0.4.0 — Desk mode
+## 0.5.0 — Wireless Desk mode
 
 - [ ] Wireless cast (WFD) Quick Settings tile
 - [ ] Freeform/desktop windows + taskbar

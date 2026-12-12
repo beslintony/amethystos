@@ -43,21 +43,21 @@ wired DeX clone.
 
 ## Milestones
 
-### 0.4a — Proof of concept
+### 0.5a — Proof of concept
 
 - Enable freeform/desktop mode on a secondary/virtual display.
 - Cast to a TV with WFD.
 - Pair a keyboard and mouse.
 - Verify pointer, windows, taskbar, and video playback.
 
-### 0.4b — Usable Desk
+### 0.5b — Usable Desk
 
 - Desk Quick Settings tile and settings page.
 - File access over WebDAV/SFTP.
 - Desk app layout and "exit desk" action.
 - Test matrix: 1080p video, browser, files, gallery, calls while casting.
 
-### 0.4c — Polish
+### 0.5c — Polish
 
 - Remember display/input preferences.
 - Per-app window sizing.

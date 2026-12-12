@@ -27,7 +27,7 @@ The goal is a clean daily driver, not a pile of cloned HyperOS apps.
 | Camera launcher integration | Android camera intents and lock-screen shortcuts are standard. | Add a default-camera chooser and a Quick Settings camera tile. |
 | Portrait/night/AI beautify parity | These are Xiaomi app + model features. | Not portable. Use MIUI Camera for them; do not fake them in Aperture. |
 
-Milestone: **0.2** (switcher, default, Aperture feature pass), **0.3** (deeper
+Milestone: **0.3** (switcher, default, Aperture feature pass), **0.4** (deeper
 Camera2/high-res work if the HAL exposes it).
 
 ## Audio
@@ -39,7 +39,7 @@ Camera2/high-res work if the HAL exposes it).
 | Native per-app audio | Android has per-app volume/routing; effects are global. | Start global, then evaluate per-output profiles (speaker/headphones/Bluetooth). |
 | Don't break calls | The audio HAL and Dolby/ViPER can conflict. | Test calls, VoIP, speaker, headphones and USB-C before every release. |
 
-Milestone: **0.2** for the dashboard and tiles; **0.3** for native control if the
+Milestone: **0.3** for the dashboard and tiles; **0.4** for native control if the
 apps expose stable intents.
 
 ## Performance and battery
@@ -55,8 +55,8 @@ apps expose stable intents.
 | Background drain | Doze and background limits matter more than CPU tweaks. | Tune deviceidle, wakelocks, Wi-Fi power save and app standby; measure overnight drain. |
 | Gaming | Game Mode API + performance profile. | Add a Game mode tile and per-game profile later. |
 
-Milestone: **0.2** for profiles and safe tuning; **0.3** for kernel/thermal
-deep dives.
+Milestone: **0.2** for profiles and safe tuning (chosen focus); **0.3** for
+kernel/thermal deep dives.
 
 ## UI and design
 
@@ -68,7 +68,7 @@ deep dives.
 | Boot animation/wallpaper | Already generated. | Wire in after the first boot; keep the generator as the source of truth. |
 | Clean app set | Every extra app is maintenance and attack surface. | Ship only the essentials + MIUI Camera + Dolby/ViPER controls. No duplicate browsers/galleries. |
 
-Milestone: **0.2** for identity, **0.3** for polish.
+Milestone: **0.4** for identity and polish.
 
 ## HyperOS parity
 
@@ -100,7 +100,7 @@ Milestone: **0.2** for identity, **0.3** for polish.
 | eSIM switcher | Hardware/SKU dependent | Test only |
 | Desktop/dock mode | Wireless cast + freeform + taskbar | Partial; see [DESKTOP.md](DESKTOP.md) |
 
-Milestone: **0.3** for the parity pack; do not chase features that require
+Milestone: **after 0.4**, one feature at a time; do not chase features that require
 Xiaomi servers or proprietary models.
 
 ## Desktop / dock mode
@@ -121,7 +121,7 @@ Optional/experimental: USB DisplayLink adapters (third-party drivers) may add
 wired video, but this is not a clean built-in promise. See
 [DESKTOP.md](DESKTOP.md).
 
-Milestone: **0.4**.
+Milestone: **0.5**.
 
 ## Security and privacy
 
