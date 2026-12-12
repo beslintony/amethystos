@@ -4,7 +4,7 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 (`amethyst`, SM7635 / Snapdragon 7s Gen 3). It is based on **LineageOS 24.0
 (Android 17)** and adds a curated set of device extras on top:
 
-- MIUI Camera 6.8 (the Xiaomi 18 Pro CN camera port for `amethyst`)
+- Aperture (LineageOS open camera) with per-sensor/lens profiles
 - Dolby Atmos / DAX3 audio processing
 - ViPER4Android FX
 - LineageOS's clean, de-Googled base (vanilla zip, no GApps)
@@ -35,7 +35,6 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 | Kernel kit | [`beslintony/android_device_xiaomi_amethyst-kernel`](https://github.com/beslintony/android_device_xiaomi_amethyst-kernel) |
 | Vendor blobs | [`beslintony/proprietary_vendor_xiaomi_amethyst`](https://github.com/beslintony/proprietary_vendor_xiaomi_amethyst) |
 | Dolby | [`beslintony/android_hardware_dolby`](https://github.com/beslintony/android_hardware_dolby) |
-| MIUI Camera | [`beslintony/device_xiaomi_amethyst-miuicamera`](https://github.com/beslintony/device_xiaomi_amethyst-miuicamera) |
 | ViPER4Android | [`beslintony/packages_apps_ViPER4AndroidFX`](https://github.com/beslintony/packages_apps_ViPER4AndroidFX) |
 
 ## Building

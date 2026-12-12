@@ -74,7 +74,7 @@ Milestone: **0.4** for identity and polish.
 
 | HyperOS feature | Approach | Feasibility |
 |---|---|---|
-| MIUI Camera modes | Keep MIUI Camera | Yes (bundled) |
+| MIUI Camera modes | Aperture + Camera2 profiles; no MIUI modes | Partial, open only |
 | Dolby Atmos | hardware/dolby + Settings dashboard | Yes |
 | ViPER / Hi-Res | ViPER package + Settings dashboard | Yes |
 | Battery profiles / ultra saver | AmethystOS Performance panel | Yes |

@@ -18,8 +18,8 @@ The device tree is a fork of
 
 - `amethystos_amethyst.mk` — product identity and OTA URI
 - `AndroidProducts.mk` — register the product
-- `device.mk` — optional MIUI Camera and ViPER inherits
-- `BoardConfig.mk` — optional MIUI Camera BoardConfig include
+- `device.mk` — optional ViPER inherit
+- `BoardConfig.mk` — no external camera include
 
 Everything else should stay upstream. This keeps merges small.
 
@@ -30,7 +30,6 @@ Everything else should stay upstream. This keeps merges small.
 | `android_device_xiaomi_amethyst` | `lineage-24.0` | Daxandere `lineage-24.0` + our product commits |
 | kernel / vendor | `lineage-24.0` | Daxandere `lineage-24.0` |
 | `android_hardware_dolby` | `17.0-everpal` | Daxandere |
-| MIUI Camera device/vendor | `seventeen` | BluedMC-Amethyst |
 | ViPER4AndroidFX | `seventeen` | BluedMC-Amethyst |
 
 Do not mix `lineage-23.2` and `lineage-24.0` projects. Do not add the Qualcomm
@@ -103,6 +102,6 @@ Label issues by area: `camera`, `audio/dolby`, `viper`, `telephony`, `ota`,
 ## Known limitations
 
 - The current tree targets Global 307 firmware; EEA support is planned.
-- MIUI Camera and ViPER are optional trees; a build without them should still
-  boot. Test both configurations before changing the manifest.
+- Aperture is the only camera app; the camera HAL/blobs stay because there is
+  no open replacement for the Qualcomm ISP stack.
 - Dolby is hardware/DAX3-based; verify it does not break normal speaker audio.

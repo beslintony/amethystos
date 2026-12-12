@@ -35,7 +35,7 @@
            remote="lineage"
            revision="lineage-24.0" />
 
-  <!-- AmethystOS extras -->
+  <!-- AmethystOS extras. Aperture is the only camera; no MIUI Camera tree. -->
   <project name="android_hardware_dolby"
            path="hardware/dolby"
            remote="amethystos"
