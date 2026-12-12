@@ -37,6 +37,20 @@ until it passes the test matrix:
 Merge a feature branch into `lineage-24.0` only after a clean build and the
 relevant tests. Rebase it on `lineage-24.0` before merging.
 
+## Local device-tree fixes
+
+These are small, upstreamable fixes on top of Daxandere's `lineage-24.0` tree:
+
+- `device.mk`: add `hardware/qcom-caf/wlan` and `hardware/qcom-caf/wlan/qcwcn`
+  to `PRODUCT_SOONG_NAMESPACES` (LineageOS 24 exposes the WLAN modules in
+  sub-namespaces).
+- `device.mk`: exclude `vendor/st/opensource/keymaster` from
+  `PRODUCT_SOURCE_ROOT_DIRS`; the device uses the prebuilt ST keymint/ESE blobs
+  from the vendor image and the source tree collides with their module names.
+
+Do not remove the prebuilt `odm` ST blobs. If upstream fixes the namespaces or
+the collision, drop the local workaround.
+
 ## Branch strategy
 
 | Repository | Branch | Tracks |
