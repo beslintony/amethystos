@@ -47,6 +47,8 @@ These are small, upstreamable fixes on top of Daxandere's `lineage-24.0` tree:
 - `device.mk`: exclude `vendor/st/opensource/keymaster` from
   `PRODUCT_SOURCE_ROOT_DIRS`; the device uses the prebuilt ST keymint/ESE blobs
   from the vendor image and the source tree collides with their module names.
+- `BoardConfig.mk`: point the optional Dolby VINTF entries at
+  `hardware/dolby/configs/vintf/` (the repo has no root-level manifest files).
 
 Do not remove the prebuilt `odm` ST blobs. If upstream fixes the namespaces or
 the collision, drop the local workaround.
