@@ -40,14 +40,6 @@
            path="hardware/dolby"
            remote="amethystos"
            revision="17.0-everpal" />
-  <project name="device_xiaomi_amethyst-miuicamera"
-           path="device/xiaomi/amethyst-miuicamera"
-           remote="amethystos"
-           revision="seventeen" />
-  <project name="vendor_xiaomi_amethyst-miuicamera"
-           path="vendor/xiaomi/amethyst-miuicamera"
-           remote="amethystos"
-           revision="seventeen" />
   <project name="packages_apps_ViPER4AndroidFX"
            path="packages/apps/ViPER4AndroidFX"
            remote="amethystos"
