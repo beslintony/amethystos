@@ -32,7 +32,11 @@ if [ ! -f vendor/lineage-priv/keys/keys.mk ]; then
     exit 1
 fi
 
-RELEASE="$(cat vendor/lineage/vars/aosp_target_release)"
+RELEASE="$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release | tail -1)"
+if [ -z "$RELEASE" ]; then
+    echo "Could not read aosp_target_release from vendor/lineage/vars/aosp_target_release" >&2
+    exit 1
+fi
 TARGET="${PRODUCT}-${RELEASE}-${VARIANT}"
 
 if command -v ccache >/dev/null 2>&1; then
