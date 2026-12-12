@@ -31,8 +31,9 @@ until it passes the test matrix:
 | Branch | Purpose |
 |---|---|
 | `lineage-24.0` | Release product (Aperture only, no MIUI Camera) |
-| `amethystos/performance` | 0.2 power hints, ADPF, AOD 60 Hz |
-| `amethystos/aperture` | 0.3 Aperture sensor profiles (planned) |
+| `amethystos/performance` | 0.2 power hints, ADPF, AOD 60 Hz, Tier 1 perf/battery optimizations |
+| `amethystos/parts` | 0.2–0.5 `AmethystParts` Settings app, QS tiles, SELinux, Aperture RRO, Calm Amethyst branding |
+| `amethystos/aperture` | 0.3 Aperture sensor profiles fork (only if needed after RRO phase) |
 
 Merge a feature branch into `lineage-24.0` only after a clean build and the
 relevant tests. Rebase it on `lineage-24.0` before merging.

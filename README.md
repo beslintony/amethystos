@@ -42,9 +42,15 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 ```bash
 git clone https://github.com/beslintony/amethystos
 cd amethystos
-./scripts/sync.sh          # repo init + sync (~100+ GB, first run)
-./scripts/keys.sh          # generate release keys (once)
-./scripts/build.sh         # lunch amethystos_amethyst + bacon
+./scripts/sync.sh              # repo init + sync (~100+ GB, first run)
+./scripts/keys.sh              # generate release keys (once)
+./scripts/check-device-tree.sh # validate powerhint.json, XML overlays & tree hygiene
+./scripts/build.sh             # lunch amethystos_amethyst + bacon
+./scripts/verify-build.sh      # verify release-keys signature, OTA cert & props
+./scripts/flash.sh             # flash recovery & sideload zip
+./scripts/benchmark.sh         # capture ADB baseline (thermals, ZRAM, EROFS, Camera2)
+./scripts/parse-camera2.py     # parse camera2-dump.txt into Aperture sensor profiles
+./scripts/desk.sh              # launch wired USB-C virtual desktop via scrcpy
 ```
 
 See [docs/BUILD.md](docs/BUILD.md) for host packages, disk/RAM requirements and
