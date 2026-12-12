@@ -123,6 +123,36 @@ Implementation options:
 Start with (1). The panel should also show current CPU/GPU/thermal state and a
 "reset to Balanced" button.
 
+## Verified optimization backlog (audited from device tree)
+
+These are concrete gaps verified against our `lineage-24.0` device tree and
+upstream `BluedMC-Amethyst` / `exp/qs-home-cool-gpu` commits, ranked by safety:
+
+### Tier 1 — High-impact, low-risk (stage for 0.2)
+
+| Optimization | Source / Target | Expected win |
+|---|---|---|
+| **ART `userfaultfd` GC** | `374514b` (`device.mk`) | Concurrent mark-compact GC; less GC stutter & lower RAM fragmentation |
+| **8192 MB Dalvik heap profile** | `5b02fea` (`device.mk`, replaces 6144 MB profile) | Matches 8/12 GB hardware; fewer GC stalls in heavy apps/camera |
+| **Disable `qcacld` RX wakelock** | `c66b6b5` (`WCNSS_qcom_cfg.ini`) | Directly cuts overnight Wi-Fi idle drain |
+| **Disable SurfaceFlinger transaction tracing** | `61c00d8` (`props/vendor.prop`) | Removes per-frame tracing CPU/memory overhead in production |
+| **Disable QCOM system daemon** | `cf750be` (`init.qcom.rc`, `vendor.prop`) | Cuts unnecessary background daemon overhead |
+| **Route only WFD virtual displays to HWC** | `a68a509` (`props/vendor.prop`) | Matches HyperOS; smoother Miracast/Desk mode & screen recording |
+| **Disable wallpaper zoom on shade pull-down** | `82ac207` (`overlay/FrameworksOverlayAmethyst`) | Cuts GPU/SF work on every notification shade swipe |
+| **5 GHz Wi-Fi + 11d + dedupe NUD tracking** | `4fd17d3`, `74fc972` (`WCNSS_qcom_cfg.ini`) | Better 5 GHz throughput and roaming |
+| **Color mode → composition color space map** | `67eabb6` (`overlay/FrameworksOverlayAmethyst`) | Accurate sRGB / Display P3 rendering on AMOLED |
+| **SmartPA sync before audio HAL + USB-C analog audio** | `a133d3c`, `cbfb3f3` | Eliminates speaker boot race; fixes passive USB-C audio dongles |
+
+### Tier 2 — Measured evaluations (0.2b / 0.3)
+
+| Optimization | Check required before enabling | Expected win |
+|---|---|---|
+| **EROFS for read-only dynamic partitions** | Verify `erofs` in `/proc/filesystems` on 0.1 boot (`BoardConfig.mk` + `fstab.qcom` currently use `ext4`) | 30–40% smaller system/vendor images, smaller OTAs, faster cold app launch |
+| **Dexpreopt `speed` for core UI** | Verify `PRODUCT_DEXPREOPT_SPEED_APPS` for SystemUI / Trebuchet / Settings | Zero JIT warmup jank after boot/OTA |
+| **ZRAM algorithm (`zstd` vs `lz4`)** | Check `/sys/block/zram0/comp_algorithm` on hardware (`init.kernel.post_boot-memory.sh` currently caps at 6144 MB) | Better compression ratio if CPU cost stays flat |
+| **Codec2 store & HWC3 `PresentOrValidate` patch** | `c5b8f80` (`extract-files.py`) | Smoother video decode and HWC3 frame pacing |
+| **INTERACTION GPU floor (688 vs 763 MHz)** | `0770c0b` / `51509f7` (`exp/qs-home-cool-gpu`) | Smoother 120 Hz scroll vs battery cost — only adopt if jank drops without hurting drain |
+
 ## OSS kernel evaluation (0.3)
 
 The current build uses the prebuilt GKI 6.1 kit, which is the stable choice.
