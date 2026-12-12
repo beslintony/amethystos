@@ -59,8 +59,10 @@ Performance profile only.
 
 ### CPU/GPU
 
-- Keep schedutil; tune `rate_limit_us`, `hispeed_freq`, and little/big
-  capacities only with measurements.
+- Keep the stock **`walt`** cpufreq governor (`init.kernel.post_boot-volcano_default_4_3_1.sh`
+  already sets `down_rate_limit_us=0` at idle so frequencies drop immediately, and limits
+  touch `input_boost_freq` to `1228800` on the little cluster only); tune only with
+  measurements.
 - Let the GPU idle aggressively in Balanced/Battery; avoid a fixed minimum
   frequency.
 - Do not disable cores or force a single governor across all profiles.
@@ -151,6 +153,9 @@ upstream `BluedMC-Amethyst` / `exp/qs-home-cool-gpu` commits, ranked by safety:
 | **Dexpreopt `speed` for core UI** | Verify `PRODUCT_DEXPREOPT_SPEED_APPS` for SystemUI / Trebuchet / Settings | Zero JIT warmup jank after boot/OTA |
 | **ZRAM algorithm (`zstd` vs `lz4`)** | Check `/sys/block/zram0/comp_algorithm` on hardware (`init.kernel.post_boot-memory.sh` currently caps at 6144 MB) | Better compression ratio if CPU cost stays flat |
 | **Codec2 store & HWC3 `PresentOrValidate` patch** | `c5b8f80` (`extract-files.py`) | Smoother video decode and HWC3 frame pacing |
+| **PSI-based LMKD (`ro.lmk.*`)** | Currently unset in device/Lineage props; tune `use_psi=true`, `use_minfree_levels=false`, and thrashing/stall limits for 8/12 GB RAM + 6 GB ZRAM | Keeps more background apps alive without UI jank |
+| **Display idle drop timer (`debug.sf.set_idle_timer_ms`)** | `props/odm.prop` currently sets `1100` ms; benchmark `800` ms with `use_content_detection_for_refresh_rate=true` | Faster 120→60 Hz drop while reading; lower AMOLED power |
+| **SurfaceFlinger latch pacing** | `props/vendor.prop` currently sets `latch_unsignaled=1`, `auto_latch_unsignaled=0`; compare against `latch_unsignaled=0`, `auto_latch_unsignaled=1` | Cleaner 120 Hz frame pacing under load |
 | **INTERACTION GPU floor (688 vs 763 MHz)** | `0770c0b` / `51509f7` (`exp/qs-home-cool-gpu`) | Smoother 120 Hz scroll vs battery cost — only adopt if jank drops without hurting drain |
 
 ## OSS kernel evaluation (0.3)
