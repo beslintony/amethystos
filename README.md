@@ -66,7 +66,8 @@ The full checklist, including `persist` backup and slot handling, is in
 ## Maintaining
 
 See [docs/MAINTAINING.md](docs/MAINTAINING.md) for the upstream sync cadence,
-patch policy, branch layout, testing matrix and release process.
+patch policy, branch layout, testing matrix and release process, and
+[docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## License
 
