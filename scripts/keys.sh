@@ -28,8 +28,14 @@ for c in releasekey platform shared media networkstack sdk_sandbox bluetooth nfc
         echo "Keeping existing $c"
         continue
     fi
+    rm -f "$c.pk8" "$c.x509.pem"
     echo "Generating $c"
-    "$MAKE_KEY" "$c" "$SUBJECT" </dev/null >/dev/null
+    # make_key's EXIT trap returns 1 even on success; verify the files instead.
+    "$MAKE_KEY" "$c" "$SUBJECT" </dev/null >/dev/null || true
+    if [ ! -f "$c.pk8" ] || [ ! -f "$c.x509.pem" ]; then
+        echo "Failed to generate $c" >&2
+        exit 1
+    fi
 done
 
 printf 'PRODUCT_DEFAULT_DEV_CERTIFICATE := vendor/lineage-priv/keys/releasekey\n' > keys.mk
