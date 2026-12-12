@@ -51,7 +51,11 @@ fi
 cp .repo/local_manifests/manifests/amethyst.xml .repo/local_manifests/amethyst.xml
 
 echo "Syncing $BRANCH with $JOBS jobs..."
-"$REPO" sync -c -j"$JOBS" --no-clone-bundle --no-tags
+SYNC_ARGS=(sync -c -j"$JOBS" --no-clone-bundle --no-tags)
+if [ "${FORCE_SYNC:-0}" = "1" ]; then
+    SYNC_ARGS+=(--force-sync)
+fi
+"$REPO" "${SYNC_ARGS[@]}"
 
 # The thermal HAL patch shipped with the device tree enables TYPE_SKIN
 # reporting. Apply it only if it is not already present.

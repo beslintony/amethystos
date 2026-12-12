@@ -6,3 +6,5 @@ dist/
 *.pk8
 *.x509.pem
 !docs/ota/*.json
+
+branding/out/

@@ -1,0 +1,66 @@
+name: Validate OTA metadata
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/ota/amethyst.json
+      - scripts/ota_json.py
+      - .github/workflows/ota.yml
+  pull_request:
+    paths:
+      - docs/ota/amethyst.json
+      - scripts/ota_json.py
+      - .github/workflows/ota.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON shape
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          p = pathlib.Path("docs/ota/amethyst.json")
+          data = json.loads(p.read_text())
+          if not isinstance(data, list):
+              sys.exit("top-level value must be an array")
+          for entry in data:
+              for key in ("datetime", "files", "type", "version"):
+                  if key not in entry:
+                      sys.exit(f"missing {key}")
+              if entry["type"] != "UNOFFICIAL":
+                  sys.exit("type must be UNOFFICIAL")
+              if entry["version"] != "24.0":
+                  sys.exit("version must be 24.0")
+              for f in entry["files"]:
+                  for key in ("filename", "sha256", "size", "url"):
+                      if key not in f:
+                          sys.exit(f"file missing {key}")
+                  if not f["url"].startswith("https://"):
+                      sys.exit("url must be https")
+                  if len(f["sha256"]) != 64:
+                      sys.exit("sha256 must be 64 hex chars")
+          print(f"ok: {len(data)} release(s)")
+          PY
+      - name: Check asset URLs
+        if: hashFiles('docs/ota/amethyst.json') != ''
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, sys
+          data = json.loads(pathlib.Path("docs/ota/amethyst.json").read_text())
+          for entry in data:
+              for f in entry["files"]:
+                  r = subprocess.run(
+                      ["curl", "-fsSL", "-o", "/dev/null", "-w", "%{http_code}",
+                       "--max-time", "60", f["url"]],
+                      capture_output=True, text=True)
+                  print(f["url"], r.stdout, r.returncode)
+                  if r.returncode != 0 or r.stdout.strip() not in ("200", "206"):
+                      sys.exit("asset URL is not reachable")
+          PY
