@@ -23,6 +23,20 @@ The device tree is a fork of
 
 Everything else should stay upstream. This keeps merges small.
 
+## Feature branches
+
+`lineage-24.0` is the release branch. Feature work lives on separate branches
+until it passes the test matrix:
+
+| Branch | Purpose |
+|---|---|
+| `lineage-24.0` | Release product (Aperture only, no MIUI Camera) |
+| `amethystos/performance` | 0.2 power hints, ADPF, AOD 60 Hz |
+| `amethystos/aperture` | 0.3 Aperture sensor profiles (planned) |
+
+Merge a feature branch into `lineage-24.0` only after a clean build and the
+relevant tests. Rebase it on `lineage-24.0` before merging.
+
 ## Branch strategy
 
 | Repository | Branch | Tracks |

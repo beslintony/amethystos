@@ -67,6 +67,7 @@ The full checklist, including `persist` backup and slot handling, is in
 Feature and design plans:
 
 - [docs/FEATURES.md](docs/FEATURES.md) — camera, audio, HyperOS parity, feasibility
+- [docs/CAMERA.md](docs/CAMERA.md) — Aperture-only camera and per-sensor profiles
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — battery/performance tuning plan
 - [docs/DESIGN.md](docs/DESIGN.md) — Calm Amethyst design language
 - [docs/DESKTOP.md](docs/DESKTOP.md) — wireless desk/dock mode
