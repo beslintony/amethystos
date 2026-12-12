@@ -40,7 +40,8 @@ fi
 
 # Install our local manifest. repo only scans XML files directly in
 # .repo/local_manifests, so copy the canonical file to the top level.
-if [ -d .repo/local_manifests/.git ]; then
+if [ -d .repo/local_manifests/.git ] &&
+   git -C .repo/local_manifests remote get-url origin 2>/dev/null | grep -q 'beslintony/amethystos'; then
     git -C .repo/local_manifests fetch -q origin main
     git -C .repo/local_manifests reset -q --hard origin/main
 else
