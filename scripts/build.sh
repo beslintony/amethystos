@@ -54,6 +54,13 @@ unset OUT_DIR OUT_DIR_COMMON_BASE
 echo "Lunching $TARGET"
 lunch "$TARGET"
 
+# vendor/lineage/build/envsetup.sh clears LINEAGE_BUILD when PRODUCT does not
+# start with "lineage_", which skips BoardConfigLineage.mk (kernel/QCOM/Soong
+# vars). Restore it from the product's device suffix so LineageOS hooks run.
+if [ -z "${LINEAGE_BUILD:-}" ]; then
+    export LINEAGE_BUILD="${PRODUCT#*_}"
+fi
+
 echo "Building with -j$JOBS"
 m -j"$JOBS" bacon
 
