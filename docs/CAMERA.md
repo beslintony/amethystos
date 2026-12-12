@@ -95,13 +95,32 @@ For each physical camera that is present:
 5. Compare color/exposure between Aperture and the stock camera on the same
    scene; document differences rather than hiding them.
 
-## Implementation notes
+## Implementation strategy (two phases)
 
-- Aperture is CameraX-based; use `Camera2Interop` for physical camera IDs,
-  high-res streams and manual controls.
+### Phase 1 — Zero-fork RRO & HAL validation (0.1 → 0.3a)
+
+Before forking `packages/apps/Aperture`, get maximum mileage from upstream
+Aperture + the existing `overlay/ApertureOverlayAmethyst` RRO:
+
+1. On first 0.1 boot, dump real Camera2 characteristics (`adb shell dumpsys media.camera`)
+   so profile decisions are grounded in what the HAL actually exposes (physical IDs,
+   `ULTRA_HIGH_RESOLUTION_SENSOR`, RAW/DNG, max FPS, CameraX extensions).
+2. Audit the `ro.camerax.extensions.enabled` conflict (`props/vendor.prop` sets `true`,
+   `props/odm.prop` sets `false`) and verify which extensions (HDR, Night, Bokeh) actually
+   work without crashing.
+3. Expand `overlay/ApertureOverlayAmethyst/res/values/config.xml` (`config_enableAuxCameras`,
+   `config_additionalVideoConfigurations` for 4K30/60, lens exposure) and test everything
+   upstream Aperture already ships (lens picker, RAW, QR, grid/level, frame rates, stabilization).
+
+### Phase 2 — Minimal Aperture fork for remaining gaps (0.3b)
+
+Only fork `packages/apps/Aperture` (`beslintony/android_packages_apps_Aperture`) for
+capabilities upstream does not provide:
+
+- Data-driven per-sensor/lens profiles using `Camera2Interop` (physical camera IDs,
+  high-res stream toggle where the HAL exposes it, per-lens defaults & reset).
+- Open watermark implementation and extra Pro-mode defaults if missing upstream.
 - Keep the app open source (Apache-2.0) and upstreamable.
-- Fork: `beslintony/android_packages_apps_Aperture` (when the profile work
-  starts), pinned in the local manifest at `packages/apps/Aperture`.
 - Do not add the MIUI Camera device/vendor trees back to the manifest. If a
   user wants it, document it as an optional community add-on, not a release
   feature.

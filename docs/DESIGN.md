@@ -59,10 +59,12 @@ the fallback. Avoid pure black in dark mode except for OLED-specific surfaces.
 ## Layout and surfaces
 
 - 8 dp grid, 16 dp side margins, 12 dp card radius (24 dp for sheets).
-- Settings: a top-level **AmethystOS** section with four entries:
-  - Performance (profiles, battery health)
-  - Audio & effects (Dolby, ViPER, spatial audio)
-  - Desk mode (cast, taskbar, input, file access)
+- Settings: a top-level **AmethystOS** section powered by **`AmethystParts`** (a single
+  device-side system app injected via AOSP Settings' `IA_SETTINGS` category — zero forks of
+  `packages/apps/Settings`) with four entries:
+  - Performance (profiles, battery health, link to Lineage Charging Control)
+  - Audio & effects (Dolby, ViPER, safe-routing guard, spatial audio)
+  - Desk mode (Wireless WFD cast, USB-C virtual desktop guide, input, file access)
   - About AmethystOS (version, build date, key fingerprint, changelog)
 - Quick Settings: Dolby, ViPER, Performance profile, Cast/Desk, Camera.
 - Lock screen: camera shortcut uses the default camera; no duplicate camera
@@ -78,8 +80,8 @@ Ship only:
   Recorder, Calculator, Browser/Jelly, Camera/Aperture).
 - Aperture (the only camera) with per-sensor profiles.
 - Dolby app + ViPER app (advanced UIs).
-- AmethystOS Settings (small dashboard; may be a Settings fork).
-- AmethystOS Desk (optional, later).
+- `AmethystParts` (single device-side Settings extension for Performance, Audio, Desk & About;
+  no fork of `packages/apps/Settings`).
 - No GApps, no Play Store, no Xiaomi apps, no duplicate browsers/galleries.
 
 ## Branding assets

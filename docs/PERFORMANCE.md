@@ -41,13 +41,18 @@ top wakelocks.
 
 ### Power HAL and hints
 
-The device tree already uses libperfmgr/ADPF. Cherry-pick the safe BluedMC
+The device tree already uses libperfmgr/ADPF on Snapdragon 7s Gen 3 (`sm7635` / `volcano`:
+1×2.5 GHz + 3×2.4 GHz + 4×1.8 GHz, Adreno 710, WALT scheduler). Cherry-pick the safe BluedMC
 power commits into our device tree:
 
 - `amethyst: power: add GAME, LOW_POWER and EXPENSIVE_RENDERING hints`
 - `amethyst: power: enable ADPF hint sessions`
 - `amethyst: overlay: AOD brightness sensor and 60 Hz AOD`
 - `amethyst: display: Route only WFD virtual displays to HWC like HyperOS`
+
+**Pre-build hygiene:** always validate `configs/power/powerhint.json` so every `Action`
+references an existing `Node` name (e.g., `msmPerfCpuMaxFreq`, `ddrBoostFreq`) and a valid
+entry in that node's `Values` array; `libperfmgr` silently fails to parse mismatched names.
 
 Do not enable the opt-in 1150 MHz GPU boost by default; keep it for the
 Performance profile only.
@@ -90,13 +95,16 @@ Performance profile only.
 
 ### Charging
 
-- 80% charge limit option.
-- Bypass charging for gaming if the hardware supports it.
-- Battery health note in Settings.
+- 80% charge limit via **Lineage Health** (`vendor.lineage.health-service.default` is already
+  included in `device.mk`; no custom reimplementation needed).
+- Bypass charging for gaming only if the hardware sysfs node is verified (`device.mk` currently
+  sets `charging_control_supports_bypass=false`).
+- Battery health note surfaced in `AmethystParts`.
 
 ## User profiles (0.2)
 
-A small AmethystOS Performance panel with three profiles:
+A small Performance panel inside **`AmethystParts`** (single device-side system app injected
+into AOSP Settings via `IA_SETTINGS`, avoiding a `packages/apps/Settings` fork) with three profiles:
 
 | Profile | CPU/GPU | Refresh | Background | Use |
 |---|---|---|---|---|

@@ -14,32 +14,43 @@ external/secondary displays.
 
 ## What we can build: AmethystOS Desk
 
-A wireless desk mode that turns the phone + TV into a light workstation:
+A practical desktop/dock experience built on **Android 17's native Desktop Windowing**
+(WM Shell + built-in SystemUI taskbar — no third-party Taskbar APK needed) with two
+honest transport modes:
 
+### Mode A — Wireless Desk (TVs & Miracast monitors)
 1. **Cast** the phone to a TV/monitor over Miracast/WFD.
-2. **Desktop windows**: enable freeform/desktop mode and a taskbar.
-3. **Input**: pair a Bluetooth keyboard and mouse (or USB OTG).
-4. **Files**: expose phone storage over WebDAV/SFTP, or use MTP; play local
-   media on the TV.
-5. **Focus**: a Desk home layout with the apps that work well on a big screen
-   (browser, files, gallery, video, office/web apps).
-6. **Return**: one tap to stop casting and restore the normal phone UI.
+2. **Native Desktop Windows**: freeform resizable windows + built-in AOSP taskbar on the external display.
+3. **Input**: Bluetooth keyboard and mouse (or USB OTG), plus optional phone-as-touchpad while casting.
+4. **Media & apps**: stream local storage or supported apps directly to the TV.
 
-This is honest about the hardware: it is a wireless desktop experience, not a
-wired DeX clone.
+### Mode B — Wired USB-C PC/Monitor Desk (no DP Alt Mode required)
+When connecting to a laptop, mini-PC, or Raspberry Pi/SBC over USB-C:
+1. **Virtual Desktop Display**: `scrcpy --new-display=1920x1080` over USB-C delivers a
+   **low-latency 60 fps wired desktop window** using Android's native virtual display +
+   desktop windowing, with full host keyboard, mouse, clipboard, and audio forwarding.
+2. **Device as Webcam**: native Android UVC webcam mode over USB-C.
+3. **Direct File Access**: KDE Connect / GSConnect, WebDAV/SFTP server toggle, or MTP to
+   work directly from phone storage.
+
+### Return
+One tap to stop casting / disconnect and restore the normal phone UI and refresh rate.
+
+This is honest about the hardware: no fake wired HDMI promise, while giving users both
+a true wireless TV mode and a fast wired USB-C workstation workflow.
 
 ## Components
 
 | Piece | Approach |
 |---|---|
-| Cast | WFD/Cast settings + a Quick Settings tile; verify Miracast sink compatibility |
-| Windowing | AOSP desktop/freeform mode; enable via overlay/config flags |
-| Taskbar | Open-source Taskbar app (prebuilt) or a minimal custom taskbar |
-| Input | Bluetooth/USB HID; pointer and keyboard shortcuts |
-| Files | WebDAV/SFTP server app (open source) or MTP; local media player |
-| Launcher | Desk layout/profile in Trebuchet or a dedicated Desk launcher |
-| Audio | Route to TV via cast; keep phone mic for calls |
-| Power | Keep screen awake while docked; thermal watch |
+| Cast (Wireless) | WFD/Cast settings + Quick Settings tile; verify Miracast sink compatibility |
+| Wired Virtual Display | Documented & tuned `scrcpy --new-display` profile over USB-C (ADB/USB) |
+| Windowing & Taskbar | **Native AOSP Desktop Windowing** + built-in SystemUI taskbar via overlay/flags |
+| Input | Bluetooth/USB HID; pointer, keyboard shortcuts, and optional phone-as-touchpad |
+| Files & Continuity | KDE Connect + open-source WebDAV/SFTP toggle + MTP; local media playback |
+| Launcher | Native desktop app drawer / Desk layout profile |
+| Audio | Route to TV via WFD or host via scrcpy; keep phone mic for calls |
+| Power | Keep screen awake (or dimmed touchpad mode) while docked; thermal watch |
 
 ## Milestones
 

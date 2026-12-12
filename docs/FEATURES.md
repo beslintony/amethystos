@@ -34,7 +34,8 @@ Camera2/high-res work if the HAL exposes it).
 
 | Idea | Reality | Plan |
 |---|---|---|
-| Dolby and ViPER in Settings → Sound | Both ship as apps with their own activities; Dolby is open (hardware/dolby), ViPER is source-available with a binary engine. | Add an **Audio & effects** dashboard in Settings (or a small AmethystOS Settings app) with Dolby on/off and preset, ViPER on/off and profile, and links to the advanced UIs. |
+| Dolby and ViPER in Settings → Sound | Both ship as apps with their own activities; Dolby is open (`hardware/dolby`), ViPER is source-available with a binary engine. | Add an **Audio & effects** dashboard inside `AmethystParts` (injected into Settings via `IA_SETTINGS`, no Settings fork) with Dolby on/off + preset, ViPER on/off + profile, and links to the advanced UIs. |
+| Coexistence & audio chain safety | Running Dolby (DAX3) and ViPER simultaneously can double-process audio, cause clipping/latency, or conflict with audio offload/Bluetooth. | Verify `audio_effects_dolby.xml` vs ViPER chain order on hardware; default to a **safe-routing / mutual-exclusion guard** (warn or toggle the other off) unless both are verified clean together. |
 | Quick access | Standard Android surfaces. | Quick Settings tiles for Dolby and ViPER; a long-press opens the dashboard. |
 | Native per-app audio | Android has per-app volume/routing; effects are global. | Start global, then evaluate per-output profiles (speaker/headphones/Bluetooth). |
 | Don't break calls | The audio HAL and Dolby/ViPER can conflict. | Test calls, VoIP, speaker, headphones and USB-C before every release. |
@@ -82,8 +83,8 @@ Milestone: **0.4** for identity and polish.
 | Refresh rate control / AOD | Lineage display settings + 60 Hz AOD patch | Yes |
 | Double-tap to wake/sleep | Kernel/Lineage gestures | Yes |
 | Three-finger screenshot / long / partial screenshot | Lineage features | Yes |
-| App cloning / dual apps | Work profile automation (open alternative) | Partial |
-| Second space | Work profile / secondary user | Partial |
+| App cloning / dual apps | Native AOSP **Private Space** (Android 15+) or work profile | Yes (native) |
+| Second space | Native AOSP **Private Space** + secondary user | Yes (native) |
 | Call recording | AOSP Dialer where legally allowed | Region-dependent |
 | IR blaster | Open IR app / Lineage IR | Yes if hardware present |
 | Sidebar | Open sidebar app or custom | Partial |
@@ -109,16 +110,14 @@ Xiaomi states that the Redmi Note 14 Pro+ 5G has **no wired video output over
 USB-C**. A Motorola Ready For / Samsung DeX-style wired dock is therefore not
 possible on stock hardware. The device does support Wi-Fi Display (WFD).
 
-We can still build a useful **AmethystOS Desk** mode:
+We can still build a genuinely useful **AmethystOS Desk** mode by combining **Android 17's native Desktop Windowing** with two transport paths:
 
-- cast the screen to a TV/monitor over Miracast/WFD;
-- enable freeform/desktop windows and a taskbar;
-- pair a Bluetooth keyboard and mouse;
-- expose phone storage over WebDAV/SFTP or MTP;
-- launch a media/streaming-friendly layout.
+- **Wireless Desk (TV/monitor):** cast over Miracast/WFD with native desktop windows, built-in taskbar, Bluetooth HID keyboard/mouse, and phone-as-touchpad;
+- **Wired USB-C Desk (laptop/mini-PC/SBC):** low-latency 60 fps virtual desktop display over USB-C via `scrcpy --new-display` (no DP Alt Mode required), plus native Android **DeviceAsWebcam (UVC)**;
+- **Storage & continuity:** expose phone storage over KDE Connect, WebDAV/SFTP, or MTP and stream/work directly from device files and apps.
 
 Optional/experimental: USB DisplayLink adapters (third-party drivers) may add
-wired video, but this is not a clean built-in promise. See
+wired video to standalone monitors, but this is not a clean built-in promise. See
 [DESKTOP.md](DESKTOP.md).
 
 Milestone: **0.5**.
