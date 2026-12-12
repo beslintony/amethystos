@@ -65,9 +65,16 @@ The full checklist, including `persist` backup and slot handling, is in
 
 ## Maintaining
 
+Feature and design plans:
+
+- [docs/FEATURES.md](docs/FEATURES.md) — camera, audio, HyperOS parity, feasibility
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — battery/performance tuning plan
+- [docs/DESIGN.md](docs/DESIGN.md) — Calm Amethyst design language
+- [docs/DESKTOP.md](docs/DESKTOP.md) — wireless desk/dock mode
+- [docs/ROADMAP.md](docs/ROADMAP.md) — milestones
+
 See [docs/MAINTAINING.md](docs/MAINTAINING.md) for the upstream sync cadence,
-patch policy, branch layout, testing matrix and release process, and
-[docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+patch policy, branch layout, testing matrix and release process.
 
 ## License
 

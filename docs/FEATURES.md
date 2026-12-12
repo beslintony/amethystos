@@ -1,0 +1,144 @@
+# Feature plan and feasibility
+
+This is the working feature matrix for AmethystOS. It separates what we can
+build well from what is technically impossible, proprietary, or legally risky.
+The goal is a clean daily driver, not a pile of cloned HyperOS apps.
+
+## Principles
+
+1. **Boot and stay stable first.** Every feature lands behind a test and a
+   rollback path.
+2. **Open where possible.** Use AOSP/LineageOS/open-source components for the
+   base; keep proprietary blobs only where the hardware requires them.
+3. **No piracy or closed-source app bundling.** We do not redistribute MIUI
+   Camera code, HyperOS apps, Xiaomi AI models, or paid services.
+4. **Measure, don't guess.** Performance and battery changes need before/after
+   numbers.
+5. **One coherent UI.** No duplicate camera apps, duplicate settings pages, or
+   random third-party skins.
+
+## Camera
+
+| Idea | Reality | Plan |
+|---|---|---|
+| Port MIUI Camera features into Aperture | MIUI Camera is closed-source and depends on Xiaomi's camera HAL, proprietary algorithms and device profiles. Aperture is CameraX-based and cannot legally or technically absorb that code. | Keep MIUI Camera as the **pro camera** (already integrated), and improve Aperture with open CameraX features. |
+| One camera app | Different jobs: MIUI Camera has the Xiaomi modes; Aperture is clean, fast and open. | Both installed, with a clear default and a camera switcher. MIUI Camera remains the feature camera. |
+| Aperture improvements | CameraX exposes stabilization, frame rate, HDR where the HAL supports it, grid/level, QR, timelapse, slow motion and lens selection. | Fork Aperture and add: 200 MP/high-res stills where Camera2 interop works, RAW, pro controls, watermark, level/grid, lens picker, 4K/60 and stabilization toggles. |
+| Camera launcher integration | Android camera intents and lock-screen shortcuts are standard. | Add a default-camera chooser and a Quick Settings camera tile. |
+| Portrait/night/AI beautify parity | These are Xiaomi app + model features. | Not portable. Use MIUI Camera for them; do not fake them in Aperture. |
+
+Milestone: **0.2** (switcher, default, Aperture feature pass), **0.3** (deeper
+Camera2/high-res work if the HAL exposes it).
+
+## Audio
+
+| Idea | Reality | Plan |
+|---|---|---|
+| Dolby and ViPER in Settings → Sound | Both ship as apps with their own activities; Dolby is open (hardware/dolby), ViPER is source-available with a binary engine. | Add an **Audio & effects** dashboard in Settings (or a small AmethystOS Settings app) with Dolby on/off and preset, ViPER on/off and profile, and links to the advanced UIs. |
+| Quick access | Standard Android surfaces. | Quick Settings tiles for Dolby and ViPER; a long-press opens the dashboard. |
+| Native per-app audio | Android has per-app volume/routing; effects are global. | Start global, then evaluate per-output profiles (speaker/headphones/Bluetooth). |
+| Don't break calls | The audio HAL and Dolby/ViPER can conflict. | Test calls, VoIP, speaker, headphones and USB-C before every release. |
+
+Milestone: **0.2** for the dashboard and tiles; **0.3** for native control if the
+apps expose stable intents.
+
+## Performance and battery
+
+| Idea | Reality | Plan |
+|---|---|---|
+| Long battery + good performance | Tuning is a trade-off; aggressive tweaks cause jank, heat or instability. | Three user profiles (Battery, Balanced, Performance) with measured defaults. See [PERFORMANCE.md](PERFORMANCE.md). |
+| Power HAL / scheduler | The device tree has libperfmgr/ADPF. BluedMC has GAME, LOW_POWER and EXPENSIVE_RENDERING hints. | Cherry-pick the safe power-hint commits into our device tree; validate with frame timing and drain tests. |
+| Thermal | The quiet_therm patch enables skin temperature and headroom. | Ship a tuned thermal profile; avoid throttling that makes the UI stutter. |
+| Kernel | Current build uses the prebuilt GKI 6.1 kit. An OSS kernel exists but is a larger risk. | Tune the prebuilt kernel via sysctl/power HAL first; evaluate OSS kernel in 0.3 behind a separate build. |
+| Memory | zram/LMKD tuning can help or hurt. | Measure zram size, swappiness and LMKD; keep the stock values unless a test wins. |
+| Charging | LineageOS has charge control. | Add charge limit (80%), bypass charging where the hardware supports it, and a battery-health note. |
+| Background drain | Doze and background limits matter more than CPU tweaks. | Tune deviceidle, wakelocks, Wi-Fi power save and app standby; measure overnight drain. |
+| Gaming | Game Mode API + performance profile. | Add a Game mode tile and per-game profile later. |
+
+Milestone: **0.2** for profiles and safe tuning; **0.3** for kernel/thermal
+deep dives.
+
+## UI and design
+
+| Idea | Reality | Plan |
+|---|---|---|
+| Elegant, smooth UI | LineageOS 24 / Android 17 already has Material 3 Expressive and dynamic color. | Keep the base, remove duplication, and apply a consistent AmethystOS layer. See [DESIGN.md](DESIGN.md). |
+| Fonts and icons | Fonts need a redistributable license; icons need a complete pack. | Inter or Roboto + themed icons/Lawnicons; no unlicensed Google Sans. |
+| Motion | Animation scale changes are cheap; real smoothness needs frame timing. | Default to 0.8× scales, predictive back, blur where it doesn't hurt jank. Validate on 60/120 Hz. |
+| Boot animation/wallpaper | Already generated. | Wire in after the first boot; keep the generator as the source of truth. |
+| Clean app set | Every extra app is maintenance and attack surface. | Ship only the essentials + MIUI Camera + Dolby/ViPER controls. No duplicate browsers/galleries. |
+
+Milestone: **0.2** for identity, **0.3** for polish.
+
+## HyperOS parity
+
+| HyperOS feature | Approach | Feasibility |
+|---|---|---|
+| MIUI Camera modes | Keep MIUI Camera | Yes (bundled) |
+| Dolby Atmos | hardware/dolby + Settings dashboard | Yes |
+| ViPER / Hi-Res | ViPER package + Settings dashboard | Yes |
+| Battery profiles / ultra saver | AmethystOS Performance panel | Yes |
+| Charge limit / bypass charging | Lineage charge control + kernel | Yes, hardware permitting |
+| Refresh rate control / AOD | Lineage display settings + 60 Hz AOD patch | Yes |
+| Double-tap to wake/sleep | Kernel/Lineage gestures | Yes |
+| Three-finger screenshot / long / partial screenshot | Lineage features | Yes |
+| App cloning / dual apps | Work profile automation (open alternative) | Partial |
+| Second space | Work profile / secondary user | Partial |
+| Call recording | AOSP Dialer where legally allowed | Region-dependent |
+| IR blaster | Open IR app / Lineage IR | Yes if hardware present |
+| Sidebar | Open sidebar app or custom | Partial |
+| Floating windows | Freeform/desktop mode | Yes |
+| Game Turbo | Android Game Mode + profile | Partial |
+| Video toolbox | Per-app refresh/resolution where possible | Partial |
+| AI subtitle/translation/eraser | Proprietary models; no clean open equivalent | No (non-goal) |
+| Super wallpapers | Open wallpaper app or static assets | Partial |
+| Charging animation | Custom charging animation | Yes |
+| Privacy watermark | Proprietary | No |
+| Clipboard/privacy indicators | AOSP privacy features | Yes |
+| Mi Share / Xiaomi interconnect | Proprietary | No; use open alternatives (KDE Connect, etc.) |
+| Xiaomi Cloud | Proprietary | No; document Nextcloud/immich |
+| eSIM switcher | Hardware/SKU dependent | Test only |
+| Desktop/dock mode | Wireless cast + freeform + taskbar | Partial; see [DESKTOP.md](DESKTOP.md) |
+
+Milestone: **0.3** for the parity pack; do not chase features that require
+Xiaomi servers or proprietary models.
+
+## Desktop / dock mode
+
+Xiaomi states that the Redmi Note 14 Pro+ 5G has **no wired video output over
+USB-C**. A Motorola Ready For / Samsung DeX-style wired dock is therefore not
+possible on stock hardware. The device does support Wi-Fi Display (WFD).
+
+We can still build a useful **AmethystOS Desk** mode:
+
+- cast the screen to a TV/monitor over Miracast/WFD;
+- enable freeform/desktop windows and a taskbar;
+- pair a Bluetooth keyboard and mouse;
+- expose phone storage over WebDAV/SFTP or MTP;
+- launch a media/streaming-friendly layout.
+
+Optional/experimental: USB DisplayLink adapters (third-party drivers) may add
+wired video, but this is not a clean built-in promise. See
+[DESKTOP.md](DESKTOP.md).
+
+Milestone: **0.4**.
+
+## Security and privacy
+
+- SELinux enforcing, no permissive hacks.
+- No bundled GApps by default; microG/GApps remain user choices.
+- Optional per-app network permission (via a firewall app, not baked in).
+- Privacy indicators, clipboard notifications, and permission reminders from
+  AOSP.
+- Signed OTA only; no test-key releases.
+- Reproducible pinned manifests per release.
+
+## Explicit non-goals
+
+- Porting closed-source MIUI Camera or HyperOS apps.
+- Bundling Xiaomi AI models or paid services.
+- Wired HDMI/DeX-style output on hardware that lacks DP alt mode.
+- GApps in the default build.
+- Magisk, ad-block hosts, or modded YouTube bundled into the ROM (documented
+  add-ons only).
+- Chasing benchmark scores at the cost of stability or battery.
