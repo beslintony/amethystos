@@ -5,7 +5,7 @@
 - [x] Fork device/kernel/vendor trees and pin them in a local manifest
 - [x] AmethystOS product layer with its own OTA endpoint
 - [ ] First signed `user` build
-- [ ] MIUI Camera 6.8, Dolby and ViPER verified together on hardware
+- [ ] Aperture, Dolby and ViPER verified together on hardware
 - [ ] Clean-flash test matrix
 - [ ] Public release + working OTA
 
@@ -28,9 +28,10 @@ See [PERFORMANCE.md](PERFORMANCE.md).
 
 - [ ] **Audio & effects dashboard** in Settings: Dolby and ViPER toggles,
       presets, links to the advanced UIs; Quick Settings tiles
-- [ ] **Camera experience**: default camera chooser, Quick Settings camera tile,
-      Aperture feature pass (grid/level, lens picker, stabilization, frame
-      rate, watermark, high-res where Camera2 interop works)
+- [ ] **Aperture profiles**: per-sensor/lens profiles, lens picker,
+      high-res where Camera2 interop works, grid/level, stabilization, frame
+      rate, watermark, Pro mode
+- [ ] Camera Quick Settings tile (Aperture is the only camera)
 - [ ] Test calls/VoIP/speaker/headphones with both effects enabled
 - [ ] Deeper native audio control if the apps expose stable intents
 

@@ -40,18 +40,18 @@ git merge upstream/17.0-everpal
 git push origin 17.0-everpal
 ```
 
-## MIUI Camera and ViPER4Android
+## ViPER4Android
 
 ```bash
-for repo in device_xiaomi_amethyst-miuicamera vendor_xiaomi_amethyst-miuicamera packages_apps_ViPER4AndroidFX; do
-  cd ~/android/amethyst/$repo
-  git remote add upstream https://github.com/BluedMC-Amethyst/$repo 2>/dev/null || true
-  git fetch upstream
-  git merge upstream/seventeen
-  git push origin seventeen
-  cd ..
-done
+cd ~/android/amethyst/packages_apps_ViPER4AndroidFX
+git remote add upstream https://github.com/BluedMC-Amethyst/packages_apps_ViPER4AndroidFX 2>/dev/null || true
+git fetch upstream
+git merge upstream/seventeen
+git push origin seventeen
 ```
+
+MIUI Camera is not built. Its old forks remain on GitHub for reference only.
+When the Aperture profile fork exists, pin it at `packages/apps/Aperture`.
 
 ## After syncing forks
 

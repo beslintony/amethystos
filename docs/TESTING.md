@@ -15,13 +15,14 @@ each item pass/fail in the release notes.
 
 ## Camera
 
-- [ ] MIUI Camera opens and does not crash.
-- [ ] Main 200 MP sensor: photo, 4K video, 1080p60, night mode.
-- [ ] Zoom stops: 0.6x, 1x, 2x, 4x (Global profile).
+- [ ] Aperture opens and does not crash.
+- [ ] Every present physical camera is enumerated (main, ultrawide, tele, macro, front).
+- [ ] Main sensor: JPEG, 4K30/60, 1080p60, HDR/night if available.
+- [ ] Zoom/lens switch: 0.6x, 1x, 2x/2.5x, 4x, macro; missing lenses are hidden.
 - [ ] Front camera photo and video.
-- [ ] Portrait, panorama, slow motion.
-- [ ] Watermark write path (MiSys service) works.
-- [ ] Aperture (Lineage camera) still works if installed.
+- [ ] RAW/DNG and high-res where the HAL exposes them.
+- [ ] Grid/level, timer, watermark (open implementation), slow motion.
+- [ ] No crash when a sensor variant is absent.
 
 ## Audio
 

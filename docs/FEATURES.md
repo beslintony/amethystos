@@ -21,11 +21,11 @@ The goal is a clean daily driver, not a pile of cloned HyperOS apps.
 
 | Idea | Reality | Plan |
 |---|---|---|
-| Port MIUI Camera features into Aperture | MIUI Camera is closed-source and depends on Xiaomi's camera HAL, proprietary algorithms and device profiles. Aperture is CameraX-based and cannot legally or technically absorb that code. | Keep MIUI Camera as the **pro camera** (already integrated), and improve Aperture with open CameraX features. |
-| One camera app | Different jobs: MIUI Camera has the Xiaomi modes; Aperture is clean, fast and open. | Both installed, with a clear default and a camera switcher. MIUI Camera remains the feature camera. |
-| Aperture improvements | CameraX exposes stabilization, frame rate, HDR where the HAL supports it, grid/level, QR, timelapse, slow motion and lens selection. | Fork Aperture and add: 200 MP/high-res stills where Camera2 interop works, RAW, pro controls, watermark, level/grid, lens picker, 4K/60 and stabilization toggles. |
-| Camera launcher integration | Android camera intents and lock-screen shortcuts are standard. | Add a default-camera chooser and a Quick Settings camera tile. |
-| Portrait/night/AI beautify parity | These are Xiaomi app + model features. | Not portable. Use MIUI Camera for them; do not fake them in Aperture. |
+| Aperture-only camera | MIUI Camera is closed-source, 378 MB of vendor app/blobs, and cannot be ported into Aperture. Aperture is CameraX-based and open. | Drop MIUI Camera and its vendor trees. Ship Aperture only, with per-sensor profiles. |
+| Per-sensor profiles | The firmware exposes Samsung S5KHP3/OVX8000 (main), Sony IMX355 (ultrawide), Samsung S5KJN1 (tele), OmniVision OV02B10 (macro) and OV20B40 (front) variants. | Probe Camera2 at runtime; map physical cameras to roles; expose only present lenses and stream sizes. See [CAMERA.md](CAMERA.md). |
+| Aperture improvements | CameraX exposes stabilization, frame rate, HDR where the HAL supports it, grid/level, QR, timelapse, slow motion and lens selection. | Fork Aperture and add: lens picker, high-res where Camera2 interop works, RAW, pro controls, watermark, level/grid, 4K/60 and stabilization toggles. |
+| Camera launcher integration | Android camera intents and lock-screen shortcuts are standard. | Single default camera (Aperture) and a Quick Settings camera tile. |
+| Portrait/night/AI beautify parity | These are Xiaomi app + model features. | Not portable. Use open HDR/night modes only where the HAL advertises them; document the gap. |
 
 Milestone: **0.3** (switcher, default, Aperture feature pass), **0.4** (deeper
 Camera2/high-res work if the HAL exposes it).
@@ -66,7 +66,7 @@ kernel/thermal deep dives.
 | Fonts and icons | Fonts need a redistributable license; icons need a complete pack. | Inter or Roboto + themed icons/Lawnicons; no unlicensed Google Sans. |
 | Motion | Animation scale changes are cheap; real smoothness needs frame timing. | Default to 0.8× scales, predictive back, blur where it doesn't hurt jank. Validate on 60/120 Hz. |
 | Boot animation/wallpaper | Already generated. | Wire in after the first boot; keep the generator as the source of truth. |
-| Clean app set | Every extra app is maintenance and attack surface. | Ship only the essentials + MIUI Camera + Dolby/ViPER controls. No duplicate browsers/galleries. |
+| Clean app set | Every extra app is maintenance and attack surface. | Ship only the essentials + Aperture + Dolby/ViPER controls. No duplicate browsers/galleries. |
 
 Milestone: **0.4** for identity and polish.
 

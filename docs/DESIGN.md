@@ -76,7 +76,7 @@ Ship only:
 
 - LineageOS core (Dialer, Messages, Contacts, Calendar, Clock, Files, Gallery,
   Recorder, Calculator, Browser/Jelly, Camera/Aperture).
-- MIUI Camera (pro camera).
+- Aperture (the only camera) with per-sensor profiles.
 - Dolby app + ViPER app (advanced UIs).
 - AmethystOS Settings (small dashboard; may be a Settings fork).
 - AmethystOS Desk (optional, later).
