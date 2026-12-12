@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AmethystOS local manifest for LineageOS 24.0 on the
+  Redmi Note 14 Pro+ 5G (amethyst).
+
+  Install with scripts/sync.sh, or copy this file to
+  $SRC/.repo/local_manifests/amethyst.xml before `repo sync`.
+
+  The Qualcomm CAF projects (device/qcom/sepolicy_vndr/sm8650,
+  hardware/qcom-caf/sm8650, hardware/qcom-caf/common and
+  vendor/qcom/opensource/*) come from LineageOS snippets/lineage.xml and
+  must not be declared here.
+-->
+<manifest>
+  <remote name="amethystos" fetch="https://github.com/beslintony" />
+  <remote name="lineage" fetch="https://github.com/LineageOS" />
+
+  <!-- Device, kernel kit and blobs -->
+  <project name="android_device_xiaomi_amethyst"
+           path="device/xiaomi/amethyst"
+           remote="amethystos"
+           revision="lineage-24.0" />
+  <project name="android_device_xiaomi_amethyst-kernel"
+           path="device/xiaomi/amethyst-kernel"
+           remote="amethystos"
+           revision="lineage-24.0" />
+  <project name="proprietary_vendor_xiaomi_amethyst"
+           path="vendor/xiaomi/amethyst"
+           remote="amethystos"
+           revision="lineage-24.0" />
+
+  <!-- Shared Xiaomi hardware support (kept on upstream LineageOS) -->
+  <project name="android_hardware_xiaomi"
+           path="hardware/xiaomi"
+           remote="lineage"
+           revision="lineage-24.0" />
+
+  <!-- AmethystOS extras -->
+  <project name="android_hardware_dolby"
+           path="hardware/dolby"
+           remote="amethystos"
+           revision="17.0-everpal" />
+  <project name="device_xiaomi_amethyst-miuicamera"
+           path="device/xiaomi/amethyst-miuicamera"
+           remote="amethystos"
+           revision="seventeen" />
+  <project name="vendor_xiaomi_amethyst-miuicamera"
+           path="vendor/xiaomi/amethyst-miuicamera"
+           remote="amethystos"
+           revision="seventeen" />
+  <project name="packages_apps_ViPER4AndroidFX"
+           path="packages/apps/ViPER4AndroidFX"
+           remote="amethystos"
+           revision="seventeen" />
+</manifest>

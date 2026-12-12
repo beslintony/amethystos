@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmethystOS</title>
+<style>
+  :root { color-scheme: dark; --bg:#0e0b14; --card:#171122; --text:#ece7f5; --muted:#a79bbd; --accent:#b98cff; --accent2:#ffb86b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; background:
+    radial-gradient(900px 480px at 15% -10%, #2a1747 0%, transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, #3a1f18 0%, transparent 55%), var(--bg); color:var(--text); }
+  main { max-width: 820px; margin: 0 auto; padding: 64px 24px 80px; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); margin:0 0 8px; letter-spacing:-.03em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size:1.1rem; margin:0 0 32px; }
+  .card { background: color-mix(in srgb, var(--card) 88%, transparent); border:1px solid #2a2138;
+    border-radius:16px; padding:20px 22px; margin:14px 0; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  a { color: var(--accent2); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  code { background:#0a0810; border:1px solid #241b31; border-radius:6px; padding:2px 6px; font-size:.9em; }
+  .tag { display:inline-block; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase;
+    color:#0e0b14; background:var(--accent2); border-radius:999px; padding:4px 10px; font-weight:700; }
+  ul { padding-left:1.2rem; }
+  footer { color:var(--muted); font-size:.9rem; margin-top:36px; }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Unofficial · Android 17</span>
+  <h1>Amethyst<span>OS</span></h1>
+  <p class="sub">A clean, maintainable LineageOS 24.0 build for the Redmi Note 14 Pro+ 5G (<code>amethyst</code>).</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Base</h3>
+      <p>LineageOS 24.0 / Android 17 (<code>CP2A</code>), GKI 6.1 kernel, vanilla (no GApps).</p>
+    </div>
+    <div class="card">
+      <h3>Extras</h3>
+      <p>MIUI Camera 6.8, Dolby Atmos / DAX3, ViPER4Android FX, signed user builds.</p>
+    </div>
+    <div class="card">
+      <h3>OTA</h3>
+      <p>LineageOS Updater with project metadata and signed GitHub Releases assets.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Status</h3>
+    <p><strong>0.1.0 — first build in progress.</strong> The source trees, product
+    configuration and release pipeline are in place; the first signed release
+    will appear under <a href="https://github.com/beslintony/amethystos/releases">Releases</a>.</p>
+    <p>Firmware base: HyperOS Global <code>OS3.0.307.0.WOPMIXM</code>.
+    Bootloader unlock required. Read the install notes before flashing.</p>
+  </div>
+
+  <div class="card">
+    <h3>Documentation</h3>
+    <ul>
+      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/INSTALL.md">Install</a></li>
+      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/BUILD.md">Build from source</a></li>
+      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/MAINTAINING.md">Maintainer notes</a></li>
+      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/OTA.md">OTA details</a></li>
+    </ul>
+  </div>
+
+  <footer>
+    Not affiliated with LineageOS or Xiaomi. Flashing custom firmware is at your own risk.
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+out/
+dist/
+.sync/
+*.zip
+*.img
+*.pk8
+*.x509.pem
+!docs/ota/*.json

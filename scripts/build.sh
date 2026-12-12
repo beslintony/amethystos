@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Build AmethystOS.
+#
+# Environment:
+#   SRC        source tree (default: ~/android/amethyst/lineage-24.0)
+#   PRODUCT    lunch product (default: amethystos_amethyst)
+#   VARIANT    user or userdebug (default: user)
+#   JOBS       parallelism (default: nproc)
+#   BUILD_ID   unofficial build id appended to the zip name (default: AmethystOS)
+set -euo pipefail
+
+SRC="${SRC:-$HOME/android/amethyst/lineage-24.0}"
+PRODUCT="${PRODUCT:-amethystos_amethyst}"
+VARIANT="${VARIANT:-user}"
+JOBS="${JOBS:-$(nproc --all)}"
+BUILD_ID="${BUILD_ID:-AmethystOS}"
+
+cd "$SRC"
+
+if [ ! -f build/envsetup.sh ]; then
+    echo "No source tree at $SRC; run scripts/sync.sh first." >&2
+    exit 1
+fi
+if [ ! -f device/xiaomi/amethyst/amethystos_amethyst.mk ]; then
+    echo "AmethystOS product file is missing; the device tree is not on our fork." >&2
+    echo "Run scripts/sync.sh again." >&2
+    exit 1
+fi
+if [ ! -f vendor/lineage-priv/keys/keys.mk ]; then
+    echo "Release keys are not installed." >&2
+    echo "Run scripts/keys.sh (once) or link $AMETHYSTOS_KEYS to vendor/lineage-priv/keys." >&2
+    exit 1
+fi
+
+RELEASE="$(cat vendor/lineage/vars/aosp_target_release)"
+TARGET="${PRODUCT}-${RELEASE}-${VARIANT}"
+
+if command -v ccache >/dev/null 2>&1; then
+    export USE_CCACHE=1
+    export CCACHE_EXEC="$(command -v ccache)"
+    ccache -M 50G >/dev/null
+    ccache -o compression=true >/dev/null
+fi
+
+export TARGET_UNOFFICIAL_BUILD_ID="$BUILD_ID"
+unset OUT_DIR OUT_DIR_COMMON_BASE
+
+# shellcheck disable=SC1091
+. build/envsetup.sh
+echo "Lunching $TARGET"
+lunch "$TARGET"
+
+echo "Building with -j$JOBS"
+m -j"$JOBS" bacon
+
+OUT="out/target/product/amethyst"
+echo
+echo "Build finished."
+echo "Zip:      $(ls -1 "$OUT"/lineage-*.zip 2>/dev/null | tail -1)"
+echo "Recovery: $OUT/recovery.img"
