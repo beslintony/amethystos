@@ -14,6 +14,7 @@
 <manifest>
   <remote name="amethystos" fetch="https://github.com/beslintony" />
   <remote name="lineage" fetch="https://github.com/LineageOS" />
+  <remote name="gitlab" fetch="https://gitlab.com" />
 
   <!-- Device, kernel kit and blobs -->
   <project name="android_device_xiaomi_amethyst"
@@ -44,4 +45,11 @@
            path="packages/apps/ViPER4AndroidFX"
            remote="amethystos"
            revision="seventeen" />
+
+  <!-- Built-in GApps (MindTheGapps Android 17 / cinnamonbun) -->
+  <project name="MindTheGapps/vendor_gapps"
+           path="vendor/gapps"
+           remote="gitlab"
+           revision="cinnamonbun"
+           clone-depth="1" />
 </manifest>
