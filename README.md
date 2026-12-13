@@ -52,6 +52,7 @@ cd amethystos
 ./scripts/benchmark.sh         # capture ADB baseline (thermals, ZRAM, EROFS, Camera2)
 ./scripts/parse-camera2.py     # parse camera2-dump.txt into Aperture sensor profiles
 ./scripts/desk.sh              # launch wired USB-C virtual desktop via scrcpy
+./scripts/install-apps.sh      # list or ADB-install curated FOSS app suite
 ```
 
 See [docs/BUILD.md](docs/BUILD.md) for host packages, disk/RAM requirements and
