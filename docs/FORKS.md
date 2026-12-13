@@ -13,7 +13,7 @@ Upstream: `Daxandere/android_device_xiaomi_amethyst`
 | Drop MIUI Camera hooks | Aperture-only build; no vendor MiuiCamera tree |
 | Add `hardware/qcom-caf/wlan` + `qcwcn` namespaces | LineageOS 24 exposes WLAN modules in sub-namespaces |
 | Exclude `vendor/st/opensource/keymaster` | The device uses prebuilt ST keymint/ESE `odm` blobs; the source tree collides with their module names |
-| Fix Dolby VINTF paths | `hardware/dolby` has no root-level manifests; the files live in `configs/vintf/` |
+| Let `dolby.mk` own the Dolby VINTF fragments | The BoardConfig fallback added the same `media.c2` fragment twice; the VINTF assembler rejects duplicates |
 
 Branch `amethystos/performance` adds the 0.2 work: ADPF, GAME/LOW_POWER/
 EXPENSIVE_RENDERING hints and 60 Hz AOD. It is not merged into the release
