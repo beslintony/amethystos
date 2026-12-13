@@ -50,6 +50,7 @@ cd amethystos
 ./scripts/flash.sh             # flash recovery & sideload zip
 ./scripts/post-flash-check.sh  # verify SELinux, libperfmgr, release-keys & hardware
 ./scripts/benchmark.sh         # capture ADB baseline (thermals, ZRAM, EROFS, Camera2)
+./scripts/compare-benchmarks.py # diff two baseline runs into a Markdown report
 ./scripts/parse-camera2.py     # parse camera2-dump.txt into Aperture sensor profiles
 ./scripts/desk.sh              # launch wired USB-C virtual desktop via scrcpy
 ./scripts/install-apps.sh      # list or ADB-install curated FOSS app suite

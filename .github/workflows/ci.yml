@@ -21,6 +21,7 @@ jobs:
         run: |
           python3 -m py_compile scripts/*.py
           python3 scripts/parse-camera2.py --self-test
+          python3 scripts/compare-benchmarks.py --self-test
 
       - name: Check local Markdown links
         run: |

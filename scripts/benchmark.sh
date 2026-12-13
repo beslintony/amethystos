@@ -36,6 +36,8 @@ uname -a
 getenforce
 echo "=== EROFS & Filesystems ==="
 grep -E "erofs|f2fs|ext4" /proc/filesystems || true
+echo "=== Kernel Config (EROFS / ZRAM / UVC) ==="
+zcat /proc/config.gz 2>/dev/null | grep -E "^CONFIG_(EROFS_FS|ZRAM|CRYPTO_ZSTD|USB_CONFIGFS_F_UVC)=" || echo "config.gz unavailable"
 echo "=== ZRAM ==="
 cat /sys/block/zram0/comp_algorithm 2>/dev/null || true
 cat /sys/block/zram0/disksize 2>/dev/null || true
