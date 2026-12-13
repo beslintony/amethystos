@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-# Generate AmethystOS Calm Amethyst branding assets (wallpaper + boot animation).
+# Generate AmethystOS Calm Amethyst branding assets (wallpaper + 3D crystal OLED boot animation).
 #
 # Output (gitignored):
 #   branding/out/wallpaper.png       (clean, text-free crystalline home wallpaper)
-#   branding/out/bootanimation.zip   (fast 12-frame OLED fade-in + static hold)
-#   branding/out/boot-preview.png    (final boot frame preview)
+#   branding/out/bootanimation.zip   (3D amethyst crystal OLED fade-in + breathing glow loop)
+#   branding/out/boot-preview.png    (full-resolution boot frame preview)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 OUT="$ROOT/out"
+CRYSTAL_SRC="$ROOT/boot-crystal-source.jpg"
 W=1220
 H=2712
 
 command -v magick >/dev/null || { echo "ImageMagick 7 (magick) is required" >&2; exit 1; }
+[[ -f "$CRYSTAL_SRC" ]] || { echo "Missing $CRYSTAL_SRC" >&2; exit 1; }
+
 mkdir -p "$OUT/part0" "$OUT/part1"
-rm -f "$OUT/part0"/*.png "$OUT/part1"/*.png "$OUT/wallpaper.png" "$OUT/bootanimation.zip" "$OUT/boot-preview.png"
+rm -f "$OUT/part0"/* "$OUT/part1"/* "$OUT/wallpaper.png" "$OUT/bootanimation.zip" "$OUT/boot-preview.png"
 
 # 1. Text-free Calm Amethyst crystalline wallpaper (1220x2712)
-# Deep obsidian-violet base (#121016) with soft amethyst light refraction (#6D3BD1 / #C9A7FF)
-# and a subtle warm amber highlight (#FFB86B) so Material You extracts the exact brand palette.
 magick -size "${W}x${H}" xc:"#121016" \
     \( -size "${W}x${H}" "radial-gradient:#3B1E6D-#121016" -modulate 100,115,100 \) -compose screen -composite \
     \( -size "${W}x${H}" xc:none \
@@ -36,35 +37,30 @@ magick -size "${W}x${H}" xc:"#121016" \
         -draw "polygon 610,1260 610,1700 260,1260" \) -compose over -composite \
     -strip "$OUT/wallpaper.png"
 
-# 2. OLED Boot Animation (pure #0E0B14 background, faceted gem + wordmark, 12-frame fade-in)
-magick -size "${W}x${H}" xc:"#0E0B14" \
-    \( -size "${W}x${H}" xc:none \
-        -fill "rgba(109,59,209,0.24)" -draw "circle 610,1150 610,860" \
-        -blur 0x90 \) -compose screen -composite \
-    -fill "#6D3BD1" -stroke "#C9A7FF" -strokewidth 3 \
-    -draw "polygon 610,940 790,1140 610,1360 430,1140" \
-    -fill "#9A6BFF" -stroke none \
-    -draw "polygon 610,940 610,1360 430,1140" \
-    -fill "#C9A7FF" -stroke none \
-    -draw "polygon 610,940 790,1140 610,1140" \
-    -fill "#EDE5F5" -stroke none \
-    -draw "polygon 610,940 700,1140 610,1095" \
-    -fill "#FBF7FF" -stroke none -font DejaVu-Sans -pointsize 88 -gravity center \
-    -annotate +0+270 "AmethystOS" \
-    -fill "#958AA5" -font DejaVu-Sans -pointsize 30 -gravity center \
-    -annotate +0+345 "amethyst" \
+# 2. 3D Translucent Amethyst Crystal OLED Boot Animation (1220x2712, pure #000000 OLED black)
+# Center the 3D crystal slightly above vertical center and add a minimalist tracked wordmark below.
+magick -size "${W}x${H}" xc:"#000000" \
+    \( "$CRYSTAL_SRC" -resize 920x1636 -level 2%,100% \) -gravity center -geometry +0-120 -compose screen -composite \
+    -fill "#D7CCF0" -font DejaVu-Sans -pointsize 36 -kerning 12 -gravity south \
+    -annotate +0+340 "AMETHYST OS" \
     -strip "$OUT/boot-preview.png"
 
-# Generate 12 smooth fade-in frames (part0) + 1 final hold frame (part1)
+# part0: 12-frame ease-out fade-in (plays once on boot)
 for i in $(seq 0 11); do
-    pct=$(( (i + 1) * 100 / 12 ))
-    frame=$(printf '%03d.png' "$i")
-    magick "$OUT/boot-preview.png" -evaluate multiply "$(awk "BEGIN {printf \"%.4f\", $pct/100}")" \
-        -strip "$OUT/part0/$frame"
+    factor=$(awk -v i="$i" 'BEGIN { t=(i+1)/12.0; printf "%.4f", 1.0 - (1.0-t)*(1.0-t) }')
+    frame=$(printf '%03d.jpg' "$i")
+    magick "$OUT/boot-preview.png" -evaluate multiply "$factor" -quality 92 -strip "$OUT/part0/$frame"
 done
-cp "$OUT/boot-preview.png" "$OUT/part1/000.png"
+
+# part1: 24-frame seamless sinusoidal breathing glow (loops smoothly until boot completes)
+for i in $(seq 0 23); do
+    bright=$(awk -v i="$i" 'BEGIN { pi=3.14159265; b=100.0 + 10.0*sin(2.0*pi*i/24.0); printf "%.2f", b }')
+    sat=$(awk -v i="$i" 'BEGIN { pi=3.14159265; s=100.0 + 6.0*sin(2.0*pi*i/24.0); printf "%.2f", s }')
+    frame=$(printf '%03d.jpg' "$i")
+    magick "$OUT/boot-preview.png" -modulate "${bright},${sat},100" -quality 92 -strip "$OUT/part1/$frame"
+done
 
 printf '%s %s 30\np 1 0 part0\nc 0 0 part1\n' "$W" "$H" > "$OUT/desc.txt"
-(cd "$OUT" && zip -q -0 bootanimation.zip desc.txt part0/*.png part1/*.png)
+(cd "$OUT" && zip -q -0 bootanimation.zip desc.txt part0/*.jpg part1/*.jpg)
 
 ls -lh "$OUT/wallpaper.png" "$OUT/boot-preview.png" "$OUT/bootanimation.zip"
