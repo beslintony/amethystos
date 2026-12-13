@@ -48,6 +48,7 @@ cd amethystos
 ./scripts/build.sh             # lunch amethystos_amethyst + bacon
 ./scripts/verify-build.sh      # verify release-keys signature, OTA cert & props
 ./scripts/flash.sh             # flash recovery & sideload zip
+./scripts/post-flash-check.sh  # verify SELinux, libperfmgr, release-keys & hardware
 ./scripts/benchmark.sh         # capture ADB baseline (thermals, ZRAM, EROFS, Camera2)
 ./scripts/parse-camera2.py     # parse camera2-dump.txt into Aperture sensor profiles
 ./scripts/desk.sh              # launch wired USB-C virtual desktop via scrcpy
