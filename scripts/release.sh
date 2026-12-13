@@ -30,6 +30,10 @@ command -v gh >/dev/null || { echo "gh CLI is required" >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "gh is not authenticated" >&2; exit 1; }
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "${SKIP_VERIFY:-0}" != "1" ] && [ -x "$ROOT/scripts/verify-build.sh" ]; then
+    echo "Running verify-build.sh gate..."
+    "$ROOT/scripts/verify-build.sh" "$ZIP"
+fi
 DIST="$ROOT/dist"
 mkdir -p "$DIST"
 
