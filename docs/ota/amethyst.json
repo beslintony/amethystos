@@ -7,8 +7,7 @@
         "sha256": "596520b7c6951542a7d15bc24cfd4611f508954552cf2b4e4c398fd98b884ad3",
         "size": 2125175056,
         "url": "https://github.com/beslintony/amethystos/releases/download/v0.1.0/AmethystOS-0.1.0-20261213-amethyst.zip",
-        "ota_property_files": "payload_metadata.bin:5428:184071,payload.bin:5428:2125166393,payload_properties.txt:2125171879:156,apex_info.pb:2462:1509,care_map.pb:4018:1363,metadata:69:711,metadata.pb:848:1566",
-        "os_patch_level": "2026-12-01"
+        "ota_property_files": "payload_metadata.bin:5428:184071,payload.bin:5428:2125166393,payload_properties.txt:2125171879:156,apex_info.pb:2462:1509,care_map.pb:4018:1363,metadata:69:711,metadata.pb:848:1566"
       }
     ],
     "type": "UNOFFICIAL",
