@@ -21,12 +21,20 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 
 | Item | Value |
 |---|---|
-| Version | 0.1.0 (first release in progress) |
+| Version | [0.1.0 pre-release](https://github.com/beslintony/amethystos/releases/tag/v0.1.0) (2026-12-13) |
 | Base | LineageOS 24.0 / Android 17 (`CP2A`) |
 | Kernel | Prebuilt GKI 6.1 kit for Global 307 |
 | Firmware base | HyperOS Global `OS3.0.307.0.WOPMIXM` |
 | Build variant | `user`, signed with project release keys |
 | OTA | LineageOS Updater + GitHub Pages metadata + GitHub Releases assets |
+
+## Download
+
+Signed pre-release (not hardware-tested yet):
+
+- [AmethystOS 0.1.0 zip](https://github.com/beslintony/amethystos/releases/download/v0.1.0/AmethystOS-0.1.0-20261213-amethyst.zip)
+- [Recovery image](https://github.com/beslintony/amethystos/releases/download/v0.1.0/AmethystOS-0.1.0-20261213-amethyst-recovery.img)
+- [Release notes](docs/RELEASE-0.1.0.md)
 
 ## Repositories
 

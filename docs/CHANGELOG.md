@@ -23,7 +23,8 @@ Performance, battery, `AmethystParts`, display/privacy polish, and Desk Mode fou
 
 ## 0.1.0 (building)
 
-First AmethystOS build for the Redmi Note 14 Pro+ 5G (`amethyst`).
+First signed AmethystOS build for the Redmi Note 14 Pro+ 5G (`amethyst`).
+Published as a pre-release; not hardware-tested yet. See [RELEASE-0.1.0.md](RELEASE-0.1.0.md).
 
 - Base: LineageOS 24.0 / Android 17 (`CP2A`), user build.
 - Kernel: prebuilt GKI 6.1 kit for HyperOS Global `OS3.0.307.0.WOPMIXM`.

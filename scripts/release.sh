@@ -9,6 +9,7 @@
 #   ROM_VERSION         ro.lineage.build.version (default: 24.0)
 #   SECURITY_PATCH      e.g. 2026-12-05 (optional, written to the JSON)
 #   NOTES_FILE          release notes markdown (optional)
+#   PRERELEASE          1 to mark the GitHub release as a pre-release
 #
 # Requires an authenticated `gh` CLI with repo scope.
 set -euo pipefail
@@ -60,6 +61,10 @@ else
     NOTES_ARGS=(--notes "AmethystOS $VERSION for the Redmi Note 14 Pro+ 5G (amethyst).")
 fi
 
+RELEASE_FLAGS=()
+if [ "${PRERELEASE:-0}" = "1" ]; then
+    RELEASE_FLAGS+=(--prerelease)
+fi
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
     echo "Release $TAG exists; uploading/replacing assets"
     gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
@@ -68,6 +73,7 @@ else
         --repo "$REPO" \
         --title "AmethystOS $VERSION" \
         --target main \
+        "${RELEASE_FLAGS[@]}" \
         "${NOTES_ARGS[@]}"
 fi
 
