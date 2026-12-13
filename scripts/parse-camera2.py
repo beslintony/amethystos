@@ -89,6 +89,36 @@ def _infer_role(facing: str, focals: list[float], mp: float | None) -> str:
     return "main"
 
 
+def emit_aperture_overlay(profiles: list[dict]) -> str:
+    """Emit an ApertureOverlayAmethyst config.xml template grounded in real sensor IDs."""
+    ignored_ids = [
+        p["id"] for p in profiles
+        if p.get("supportsLogicalMultiCam") and p["id"] not in ("0", "1")
+    ]
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<!-- Generated from real Camera2 dump by scripts/parse-camera2.py -->',
+        '<resources>',
+        '    <bool name="config_enableAuxCameras">true</bool>',
+        '    <bool name="config_ignoreLogicalAuxCameras">true</bool>',
+        '    <bool name="config_enableHighResolution">true</bool>',
+    ]
+    if ignored_ids:
+        lines.append('    <string-array name="config_ignoredAuxCameraIds" translatable="false">')
+        for cid in ignored_ids:
+            lines.append(f'        <item>{cid}</item>')
+        lines.append('    </string-array>')
+    lines.extend([
+        '    <string-array name="config_additionalVideoConfigurations" translatable="false">',
+        '        <item>0</item> <item>fhd</item> <item>24|30|60</item>',
+        '        <item>0</item> <item>uhd</item> <item>24|30|60</item>',
+        '        <item>1</item> <item>fhd</item> <item>30|60</item>',
+        '    </string-array>',
+        '</resources>',
+    ])
+    return "\n".join(lines) + "\n"
+
+
 def _self_test() -> None:
     sample = """
 Camera 0 static information:
@@ -96,7 +126,7 @@ Camera 0 static information:
   android.lens.info.availableFocalLengths (90001): float[1] [5.43]
   android.lens.info.availableApertures (90000): float[1] [1.65]
   android.sensor.info.pixelArraySize (e0004): int32[2] [16320 12288]
-  android.request.availableCapabilities (c0009): byte[3] [BACKWARD_COMPATIBLE, RAW, ULTRA_HIGH_RESOLUTION_SENSOR]
+  android.request.availableCapabilities (c0009): byte[3] [BACKWARD_COMPATIBLE RAW ULTRA_HIGH_RESOLUTION_SENSOR]
 
 Camera 1 static information:
   android.lens.facing (10005): byte[1] [FRONT]
@@ -109,6 +139,8 @@ Camera 1 static information:
     assert len(parsed) == 2, parsed
     assert parsed[0]["role"] == "main" and parsed[0]["supportsUltraHighRes"] is True
     assert parsed[1]["role"] == "front" and parsed[1]["supportsRaw"] is False
+    overlay = emit_aperture_overlay(parsed)
+    assert "<bool name=\"config_enableHighResolution\">true</bool>" in overlay
     print("self-test OK:", json.dumps(parsed))
 
 
@@ -122,6 +154,9 @@ def main() -> int:
 
     src = Path(sys.argv[1])
     profiles = parse_camera_dump(src.read_text(errors="replace"))
+    if "--emit-overlay" in sys.argv[2:]:
+        sys.stdout.write(emit_aperture_overlay(profiles))
+        return 0
     out = json.dumps({"device": "amethyst", "cameras": profiles}, indent=2) + "\n"
     if len(sys.argv) >= 3:
         Path(sys.argv[2]).write_text(out)
