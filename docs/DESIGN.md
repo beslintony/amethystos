@@ -76,13 +76,11 @@ the fallback. Avoid pure black in dark mode except for OLED-specific surfaces.
 
 Ship in `/system` / `/product` only:
 
-- LineageOS 24 modern core (Dialer + `DialerOverlayAmethyst`, Aperture, Glimpse gallery,
-  Twelve music, Etar calendar, Recorder, Seedvault backup, Clock, Calculator, Files/DocumentsUI, Jelly).
+- Built-in **MindTheGapps (`cinnamonbun` / Android 17)** GMS APEX + Play Store + Google core Material You apps (Phone, Contacts, Messages, Gboard, Clock, Calculator, Calendar) replacing duplicate AOSP apps, plus Aperture, Glimpse gallery, Twelve music, Recorder, and Seedvault backup.
 - Aperture (the only camera) with per-sensor profiles.
 - Dolby app + ViPER app (advanced UIs).
-- `AmethystParts` (single device-side Settings extension for Performance, Audio, Desk & About;
-  no fork of `packages/apps/Settings`).
-- No GApps, no Play Store, no Xiaomi apps, no duplicate browsers/galleries.
+- `AmethystParts` (single device-side Material 3 Expressive Settings extension under **Settings → System → AmethystOS**; no fork of `packages/apps/Settings`).
+- No Xiaomi/HyperOS bloatware, no duplicate Phone/Contacts/Messages/Keyboard apps, and no LineageOS stock wallpapers or teal accents.
 
 Curated user-updatable open-source upgrades (kept out of `/system` so security updates
 don't wait for full ROM OTAs; catalogued in [`apps/recommended-apps.json`](../apps/recommended-apps.json)):

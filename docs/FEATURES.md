@@ -67,7 +67,7 @@ kernel/thermal deep dives.
 | Fonts and icons | Fonts need a redistributable license; icons need a complete pack. | Inter or Roboto + themed icons/Lawnicons; no unlicensed Google Sans. |
 | Motion | Animation scale changes are cheap; real smoothness needs frame timing. | Default to 0.8× scales, predictive back, blur where it doesn't hurt jank. Validate on 60/120 Hz. |
 | Boot animation/wallpaper | Already generated. | Wire in after the first boot; keep the generator as the source of truth. |
-| Clean app set | Every extra app is maintenance and attack surface. | Ship LineageOS 24's modern suite (Aperture, Glimpse, Twelve, Etar, Recorder, Seedvault) + AOSP Dialer (`DialerOverlayAmethyst` for telephony/emergency safety) + `AmethystParts`; catalogue user-updatable FOSS upgrades (Fossify Contacts, QUIK SMS, Material Files, HeliBoard, Cromite, KDE Connect) in [`apps/recommended-apps.json`](../apps/recommended-apps.json). |
+| Clean app set | Every extra app is maintenance and attack surface. | Ship built-in MindTheGapps (`cinnamonbun`) + Google core Material You apps (Phone with `TelecommOverlayAmethyst`, Contacts, Messages, Gboard, Clock, Calculator, Calendar) replacing duplicate AOSP apps, alongside Aperture, Glimpse, Twelve, Recorder, Seedvault, and Material 3 Expressive `AmethystParts` under **Settings → System**. |
 
 Milestone: **0.4** for identity and polish.
 

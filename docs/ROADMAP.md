@@ -67,7 +67,6 @@ See [DESKTOP.md](DESKTOP.md).
 ## Explicit non-goals
 
 - Porting closed-source MIUI Camera/HyperOS apps or AI models
-- GApps in the default release (vanilla is the baseline)
 - Bundling Magisk, ad-block hosts, or modded apps (document them as add-ons)
 - Wired HDMI/DeX on hardware without DP alt mode
 - Cross-flashing firmware or boot-chain images from other devices
