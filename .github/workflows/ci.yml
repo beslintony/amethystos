@@ -1,0 +1,43 @@
+name: AmethystOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: |
+          for s in scripts/*.sh; do
+            bash -n "$s"
+          done
+
+      - name: Check Python syntax and self-tests
+        run: |
+          python3 -m py_compile scripts/*.py
+          python3 scripts/parse-camera2.py --self-test
+
+      - name: Check local Markdown links
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          root = Path('.')
+          broken = []
+          for md in [root / 'README.md', *sorted((root / 'docs').glob('*.md'))]:
+              for m in re.finditer(r'\[[^\]]+\]\(([^)#]+)', md.read_text()):
+                  href = m.group(1).strip()
+                  if href.startswith(('http://', 'https://', 'mailto:')):
+                      continue
+                  if not (md.parent / href).resolve().exists():
+                      broken.append((str(md), href))
+          if broken:
+              print("Broken links:", broken, file=sys.stderr)
+              sys.exit(1)
+          print("All local markdown links valid.")
+          PY

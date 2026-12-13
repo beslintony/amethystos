@@ -15,6 +15,8 @@
 - [ ] **`AmethystParts` shell**: single device-side system app injected into AOSP Settings via `IA_SETTINGS` (no `packages/apps/Settings` fork), housing Performance, Audio, Desk, and About as they land
 - [ ] **Performance panel**: Battery / Balanced / Performance profiles via PowerManager/power hints, live CPU/GPU/thermal state, battery health, and Lineage Health 80% charge limit (already wired via `vendor.lineage.health-service.default`)
 - [ ] **Safe power tuning**: BluedMC GAME/LOW_POWER/EXPENSIVE_RENDERING hints (with `powerhint.json` schema/node validation), ADPF hint sessions, AOD 60 Hz, WFD routing
+- [ ] **Display & privacy polish**: DC dimming (anti-flicker), per-app 60/120 Hz refresh rules, Private DNS quick-presets (Mullvad / Quad9 / Cloudflare), Pocket Mode & Game Touch boost evaluation
+- [ ] **CI hygiene**: GitHub Actions validating scripts, docs, `powerhint.json`, XML overlays, and MIUI Camera exclusion on every push/PR
 - [ ] **Thermal**: quiet_therm/TYPE_SKIN validation and profile tuning
 - [ ] **Memory**: zram/LMKD measurements; keep stock unless a test wins
 - [ ] **Background**: Doze/deviceidle audit, wakelock cleanup, Wi-Fi power save
