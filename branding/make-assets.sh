@@ -63,4 +63,13 @@ done
 printf '%s %s 30\np 1 0 part0\nc 0 0 part1\n' "$W" "$H" > "$OUT/desc.txt"
 (cd "$OUT" && zip -q -0 bootanimation.zip desc.txt part0/*.jpg part1/*.jpg)
 
-ls -lh "$OUT/wallpaper.png" "$OUT/boot-preview.png" "$OUT/bootanimation.zip"
+# 3. Calm Amethyst 1600x500 Release Banner (for README & GitHub Releases)
+magick -size 1600x500 xc:"#0E0B14" \
+    \( -size 1600x500 "radial-gradient:#3B1E6D-#0E0B14" \) -compose screen -composite \
+    \( "$CRYSTAL_SRC" -resize 360x640 -level 2%,100% \) -gravity west -geometry +130+0 -compose screen -composite \
+    -fill "#FBF7FF" -font DejaVu-Sans-Bold -pointsize 84 -gravity west -annotate +520-45 "AmethystOS" \
+    -fill "#C9A7FF" -font DejaVu-Sans -pointsize 28 -kerning 3 -gravity west -annotate +524+30 "CALM AMETHYST  ·  LINEAGEOS 24  ·  ANDROID 17" \
+    -fill "#958AA5" -font DejaVu-Sans -pointsize 22 -gravity west -annotate +524+88 "Redmi Note 14 Pro+ 5G (amethyst)  ·  Aperture  ·  Dolby  ·  ViPER  ·  Desk" \
+    -strip "$OUT/release-banner.png"
+
+ls -lh "$OUT/wallpaper.png" "$OUT/boot-preview.png" "$OUT/bootanimation.zip" "$OUT/release-banner.png"

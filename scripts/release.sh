@@ -44,6 +44,15 @@ SHA="$(sha256sum "$OUT" | cut -d' ' -f1)"
 SIZE="$(stat -c%s "$OUT")"
 echo "Artifact: $OUT ($SIZE bytes, sha256 $SHA)"
 
+ASSETS=("$OUT")
+RECOVERY_SRC="${RECOVERY_IMG:-$(dirname "$ZIP")/recovery.img}"
+if [ -f "$RECOVERY_SRC" ]; then
+    RECOVERY_OUT="$DIST/AmethystOS-${VERSION}-$(date -u +%Y%m%d)-amethyst-recovery.img"
+    cp "$RECOVERY_SRC" "$RECOVERY_OUT"
+    ASSETS+=("$RECOVERY_OUT")
+    echo "Recovery: $RECOVERY_OUT"
+fi
+
 NOTES_ARGS=()
 if [ -n "${NOTES_FILE:-}" ] && [ -f "$NOTES_FILE" ]; then
     NOTES_ARGS=(--notes-file "$NOTES_FILE")
@@ -52,10 +61,10 @@ else
 fi
 
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-    echo "Release $TAG exists; uploading/replacing asset"
-    gh release upload "$TAG" "$OUT" --repo "$REPO" --clobber
+    echo "Release $TAG exists; uploading/replacing assets"
+    gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
 else
-    gh release create "$TAG" "$OUT" \
+    gh release create "$TAG" "${ASSETS[@]}" \
         --repo "$REPO" \
         --title "AmethystOS $VERSION" \
         --target main \

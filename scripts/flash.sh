@@ -25,7 +25,7 @@ for arg in "$@"; do
     esac
 done
 
-ZIP="${ZIP:-$(ls -1 "$OUT"/lineage-24.0-*-UNOFFICIAL-AmethystOS-amethyst.zip 2>/dev/null | tail -1)}"
+ZIP="${ZIP:-$(ls -1 "$OUT"/lineage-24.0-*-amethyst.zip 2>/dev/null | tail -1)}"
 RECOVERY="${RECOVERY:-$OUT/recovery.img}"
 
 [ -f "$ZIP" ] || { echo "zip not found: $ZIP" >&2; exit 1; }

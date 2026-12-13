@@ -1,74 +1,183 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AmethystOS</title>
-<style>
-  :root { color-scheme: dark; --bg:#0e0b14; --card:#171122; --text:#ece7f5; --muted:#a79bbd; --accent:#b98cff; --accent2:#ffb86b; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.6 system-ui, -apple-system, Segoe UI, sans-serif; background:
-    radial-gradient(900px 480px at 15% -10%, #2a1747 0%, transparent 60%),
-    radial-gradient(700px 400px at 100% 0%, #3a1f18 0%, transparent 55%), var(--bg); color:var(--text); }
-  main { max-width: 820px; margin: 0 auto; padding: 64px 24px 80px; }
-  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); margin:0 0 8px; letter-spacing:-.03em; }
-  h1 span { color: var(--accent); }
-  .sub { color: var(--muted); font-size:1.1rem; margin:0 0 32px; }
-  .card { background: color-mix(in srgb, var(--card) 88%, transparent); border:1px solid #2a2138;
-    border-radius:16px; padding:20px 22px; margin:14px 0; }
-  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
-  a { color: var(--accent2); text-decoration:none; }
-  a:hover { text-decoration:underline; }
-  code { background:#0a0810; border:1px solid #241b31; border-radius:6px; padding:2px 6px; font-size:.9em; }
-  .tag { display:inline-block; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase;
-    color:#0e0b14; background:var(--accent2); border-radius:999px; padding:4px 10px; font-weight:700; }
-  ul { padding-left:1.2rem; }
-  footer { color:var(--muted); font-size:.9rem; margin-top:36px; }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AmethystOS — Redmi Note 14 Pro+ 5G</title>
+  <meta name="description" content="Clean, fast, signed Android 17 / LineageOS 24 custom ROM for the Xiaomi Redmi Note 14 Pro+ 5G (amethyst)." />
+  <style>
+    :root {
+      --bg: #0e0b14;
+      --surface: #171320;
+      --surface-2: #221c2e;
+      --primary: #c9a7ff;
+      --primary-deep: #6d3bd1;
+      --amber: #ffb86b;
+      --text: #fbf7ff;
+      --muted: #958aa5;
+      --border: rgba(201, 167, 255, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% -10%, #2a1747 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 24px 72px; }
+    header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 24px 0 40px;
+    }
+    .crystal {
+      width: 148px;
+      height: 148px;
+      object-fit: cover;
+      border-radius: 32px;
+      box-shadow: 0 0 64px rgba(109, 59, 209, 0.45);
+      margin-bottom: 24px;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 10px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 1.05rem; max-width: 620px; margin: 0 0 24px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 28px; }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn-primary { background: var(--primary); color: #1b0b38; }
+    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin: 28px 0 40px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+    }
+    .card h3 { margin: 0 0 8px; color: var(--primary); font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .ota-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 36px;
+    }
+    .ota-box h2 { margin: 0 0 8px; font-size: 1.25rem; }
+    .ota-meta { color: var(--muted); font-size: 0.92rem; }
+    code {
+      background: var(--surface-2);
+      color: var(--amber);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.88em;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 32px; }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
 </head>
 <body>
-<main>
-  <span class="tag">Unofficial · Android 17</span>
-  <h1>Amethyst<span>OS</span></h1>
-  <p class="sub">A clean, maintainable LineageOS 24.0 build for the Redmi Note 14 Pro+ 5G (<code>amethyst</code>).</p>
+  <div class="wrap">
+    <header>
+      <img class="crystal" src="assets/crystal.jpg" alt="AmethystOS 3D Crystal" />
+      <h1>AmethystOS</h1>
+      <p class="sub">
+        A calm, fast, signed Android 17 / LineageOS 24 custom ROM for the
+        <strong>Xiaomi Redmi Note 14 Pro+ 5G</strong> (<code>amethyst</code>).
+      </p>
+      <div class="pills">
+        <span class="pill">Android 17 · LineageOS 24</span>
+        <span class="pill">Signed user release-keys</span>
+        <span class="pill">Vanilla · Zero Bloat</span>
+        <span class="pill">Built-in OTA</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/beslintony/amethystos/releases">Download Releases</a>
+        <a class="btn btn-ghost" href="https://github.com/beslintony/amethystos">GitHub Repository</a>
+        <a class="btn btn-ghost" href="ota/amethyst.json">OTA Feed JSON</a>
+      </div>
+    </header>
 
-  <div class="grid">
-    <div class="card">
-      <h3>Base</h3>
-      <p>LineageOS 24.0 / Android 17 (<code>CP2A</code>), GKI 6.1 kernel, vanilla (no GApps).</p>
-    </div>
-    <div class="card">
-      <h3>Extras</h3>
-      <p>Aperture with per-sensor profiles, Dolby Atmos / DAX3, ViPER4Android FX, signed user builds.</p>
-    </div>
-    <div class="card">
-      <h3>OTA</h3>
-      <p>LineageOS Updater with project metadata and signed GitHub Releases assets.</p>
-    </div>
+    <section class="ota-box" id="ota-card">
+      <h2>Latest Signed OTA</h2>
+      <p class="ota-meta" id="ota-status">Checking <code>ota/amethyst.json</code>…</p>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Performance &amp; Thermals</h3>
+        <p>Battery, Balanced, and Performance profiles driving WALT scheduling, per-app 60/120 Hz rules, and Xiaomi <code>mi_thermald</code> envelopes.</p>
+      </div>
+      <div class="card">
+        <h3>Aperture + Dolby + ViPER</h3>
+        <p>Open-source Aperture camera tuned for all sensors, plus Dolby Atmos &amp; ViPER4Android FX with active double-processing guard.</p>
+      </div>
+      <div class="card">
+        <h3>AmethystOS Desk</h3>
+        <p>Native Android desktop windowing over Wireless Cast (Miracast/WFD) with an OLED dimmed Desk screen, plus 60 fps USB-C virtual desktop.</p>
+      </div>
+      <div class="card">
+        <h3>Privacy &amp; Display Comfort</h3>
+        <p>Enforcing SELinux, Private DNS presets (Mullvad / Quad9 / Cloudflare), USB data lock when locked, Pocket Mode, and DC Dimming.</p>
+      </div>
+      <div class="card">
+        <h3>Calm Amethyst Design</h3>
+        <p>Material 3 Expressive with 0.8× motion, Predictive Back, 3D OLED breathing-crystal boot animation, and zero-fork <code>AmethystParts</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Clean Maintainability</h3>
+        <p>Reproducible manifest, automated device-tree &amp; script CI, release-key verification gate, and real hardware benchmark diffing.</p>
+      </div>
+    </section>
+
+    <footer>
+      Unofficial community ROM · Requires HyperOS Global <code>OS3.0.307.0.WOPMIXM</code> base ·
+      <a href="https://github.com/beslintony/amethystos/blob/main/docs/INSTALL.md">Install Guide</a> ·
+      <a href="https://github.com/beslintony/amethystos/blob/main/docs/ROADMAP.md">Roadmap</a>
+    </footer>
   </div>
 
-  <div class="card">
-    <h3>Status</h3>
-    <p><strong>0.1.0 — first build in progress.</strong> The source trees, product
-    configuration and release pipeline are in place; the first signed release
-    will appear under <a href="https://github.com/beslintony/amethystos/releases">Releases</a>.</p>
-    <p>Firmware base: HyperOS Global <code>OS3.0.307.0.WOPMIXM</code>.
-    Bootloader unlock required. Read the install notes before flashing.</p>
-  </div>
-
-  <div class="card">
-    <h3>Documentation</h3>
-    <ul>
-      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/INSTALL.md">Install</a></li>
-      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/BUILD.md">Build from source</a></li>
-      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/MAINTAINING.md">Maintainer notes</a></li>
-      <li><a href="https://github.com/beslintony/amethystos/blob/main/docs/OTA.md">OTA details</a></li>
-    </ul>
-  </div>
-
-  <footer>
-    Not affiliated with LineageOS or Xiaomi. Flashing custom firmware is at your own risk.
-  </footer>
-</main>
+  <script>
+    fetch('ota/amethyst.json', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(list => {
+        const el = document.getElementById('ota-status');
+        if (!Array.isArray(list) || list.length === 0 || !list[0].files?.length) {
+          el.textContent = '0.1.0 Genesis build is currently compiling. Signed OTA zip will appear here on release.';
+          return;
+        }
+        const entry = list[0];
+        const f = entry.files[0];
+        const mb = (f.size / (1024 * 1024)).toFixed(1);
+        const dt = new Date(entry.datetime * 1000).toISOString().slice(0, 10);
+        el.innerHTML = `<strong>${f.filename}</strong> (${mb} MB · ${dt}) — <a style="color:#c9a7ff" href="${f.url}">Direct download</a><br>SHA-256: <code>${f.sha256}</code>`;
+      })
+      .catch(() => {
+        document.getElementById('ota-status').textContent = 'OTA feed available at ota/amethyst.json.';
+      });
+  </script>
 </body>
 </html>

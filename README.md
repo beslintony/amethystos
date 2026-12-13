@@ -1,3 +1,5 @@
+![AmethystOS Banner](docs/assets/banner.png)
+
 # AmethystOS
 
 AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pro+ 5G**
