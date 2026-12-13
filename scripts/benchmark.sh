@@ -47,7 +47,9 @@ for p in 0 4 7; do
 done
 echo "=== Charging Control ==="
 ls /sys/class/power_supply/battery/ 2>/dev/null | grep -iE "charge|input_suspend|bypass" || true
-echo "=== Thermal Zones ==="
+echo "=== Thermal Zones & mi_thermald ==="
+echo -n "sconfig: "; cat /sys/class/thermal/thermal_message/sconfig 2>/dev/null || echo n/a
+echo -n "balance_mode: "; cat /sys/class/thermal/thermal_message/balance_mode 2>/dev/null || echo n/a
 for z in /sys/class/thermal/thermal_zone*; do
     [ -r "$z/type" ] && [ -r "$z/temp" ] && printf "%-28s %s\n" "$(cat "$z/type")" "$(cat "$z/temp")"
 done | head -30
