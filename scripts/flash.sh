@@ -31,8 +31,12 @@ RECOVERY="${RECOVERY:-$OUT/recovery.img}"
 [ -f "$ZIP" ] || { echo "zip not found: $ZIP" >&2; exit 1; }
 [ -f "$RECOVERY" ] || { echo "recovery not found: $RECOVERY" >&2; exit 1; }
 
-ADB="$(command -v adb || echo "$HOME/platform-tools/adb")"
-FASTBOOT="$(command -v fastboot || echo "$HOME/platform-tools/fastboot")"
+ADB="$(command -v adb 2>/dev/null || true)"
+[ -x "$ADB" ] || ADB="$SRC/out/host/linux-x86/bin/adb"
+[ -x "$ADB" ] || ADB="$HOME/platform-tools/adb"
+FASTBOOT="$(command -v fastboot 2>/dev/null || true)"
+[ -x "$FASTBOOT" ] || FASTBOOT="$SRC/out/host/linux-x86/bin/fastboot"
+[ -x "$FASTBOOT" ] || FASTBOOT="$HOME/platform-tools/fastboot"
 [ -x "$ADB" ] || { echo "adb not found" >&2; exit 1; }
 [ -x "$FASTBOOT" ] || { echo "fastboot not found" >&2; exit 1; }
 
@@ -57,12 +61,12 @@ fi
 "$ADB" reboot bootloader
 sleep 3
 "$FASTBOOT" devices
-PRODUCT="$("$FASTBOOT" getvar product 2>&1 | head -1 | awk '{print $2}')"
-RECOVERY_SLOT="$("$FASTBOOT" getvar has-slot:recovery 2>&1 | head -1 | awk '{print $2}')"
+PRODUCT="$("$FASTBOOT" getvar product 2>&1 | awk 'NR==1{print $2}')"
+SLOT="$("$FASTBOOT" getvar current-slot 2>&1 | awk 'NR==1{print $2}')"
 [ "$PRODUCT" = "amethyst" ] || { echo "ERROR: product is '$PRODUCT', expected amethyst" >&2; exit 1; }
-[ "$RECOVERY_SLOT" = "yes" ] || { echo "ERROR: recovery is not slotted" >&2; exit 1; }
+[ "$SLOT" = "a" ] || [ "$SLOT" = "b" ] || { echo "ERROR: unexpected slot '$SLOT'" >&2; exit 1; }
 
-"$FASTBOOT" flash recovery "$RECOVERY"
+"$FASTBOOT" flash "recovery_${SLOT}" "$RECOVERY"
 "$FASTBOOT" reboot recovery
 echo
 echo "Recovery is booting. In recovery:"
