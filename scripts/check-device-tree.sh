@@ -56,9 +56,22 @@ for mk in ("device.mk", "BoardConfig.mk"):
     if p.exists() and "amethyst-miuicamera" in p.read_text():
         errors.append(f"{mk} still references amethyst-miuicamera")
 
-# 4. Verify core product file
+# 4. Verify core product file & no duplicate properties in props/*.prop
 if not (tree / "amethystos_amethyst.mk").exists():
     errors.append("Missing amethystos_amethyst.mk")
+
+props_dir = tree / "props"
+if props_dir.exists():
+    for pf in sorted(props_dir.glob("*.prop")):
+        seen = set()
+        for line in pf.read_text().splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            key = s.split("=", 1)[0].strip()
+            if key in seen:
+                errors.append(f"Duplicate property '{key}' in {pf.relative_to(tree)}")
+            seen.add(key)
 
 if errors:
     print("FAILED device tree validation:", file=sys.stderr)
