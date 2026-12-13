@@ -83,6 +83,7 @@ Feature and design plans:
 - [docs/DESIGN.md](docs/DESIGN.md) — Calm Amethyst design language
 - [docs/DESKTOP.md](docs/DESKTOP.md) — wireless desk/dock mode
 - [docs/ROADMAP.md](docs/ROADMAP.md) — milestones
+- [docs/FORKS.md](docs/FORKS.md) — fork-specific commits and why
 
 See [docs/MAINTAINING.md](docs/MAINTAINING.md) for the upstream sync cadence,
 patch policy, branch layout, testing matrix and release process.

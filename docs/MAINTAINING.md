@@ -51,6 +51,8 @@ These are small, upstreamable fixes on top of Daxandere's `lineage-24.0` tree:
 - `BoardConfig.mk`: point the optional Dolby VINTF entries at
   `hardware/dolby/configs/vintf/` (the repo has no root-level manifest files).
 
+See [FORKS.md](FORKS.md) for the full list, including the Dolby sepolicy fix.
+
 Do not remove the prebuilt `odm` ST blobs. If upstream fixes the namespaces or
 the collision, drop the local workaround.
 
