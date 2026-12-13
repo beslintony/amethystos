@@ -38,7 +38,9 @@ See [FEATURES.md](FEATURES.md) and [CAMERA.md](CAMERA.md).
 ## 0.4.0 — Design & UI
 
 - [ ] Boot animation, wallpaper, and About AmethystOS page inside `AmethystParts`
-- [ ] Font and icon polish, 0.8× motion, predictive back
+- [ ] Curated `AmethystWallpapers` pack, `Updater`/`SetupWizard`/`LineageParts` branding RROs, and Calm Amethyst Recovery rebrand
+- [ ] Incremental/delta OTA pipeline (`scripts/make-incremental-ota.sh`) to shrink monthly updates from ~2.3 GB to ~100–250 MB
+- [ ] Font (`Inter`) and icon polish, 0.8× motion, predictive back
 - [ ] Unified AmethystOS Settings section (`AmethystParts`: Performance, Audio, Desk, About)
 - [ ] Light/dark/dynamic color and 130% font-scale audit
 
