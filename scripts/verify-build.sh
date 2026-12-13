@@ -4,8 +4,10 @@ set -euo pipefail
 
 SRC="${SRC:-$HOME/android/amethyst/lineage-24.0}"
 OUT="$SRC/out/target/product/amethyst"
-ZIP="${1:-$(ls -1 "$OUT"/lineage-24.0-*-UNOFFICIAL-AmethystOS-amethyst.zip 2>/dev/null | tail -1)}"
+ZIP="${1:-$(ls -1 "$OUT"/lineage-24.0-*-amethyst.zip 2>/dev/null | tail -1)}"
 KEYS="${AMETHYSTOS_KEYS:-$HOME/.amethystos/keys}"
+PROD_PROP="$OUT/product/etc/build.prop"
+[ -f "$PROD_PROP" ] || PROD_PROP="$OUT/product/build.prop"
 
 [ -f "$ZIP" ] || { echo "zip not found: $ZIP" >&2; exit 1; }
 [ -f "$OUT/recovery.img" ] || { echo "recovery.img not found in $OUT" >&2; exit 1; }
@@ -14,7 +16,7 @@ KEYS="${AMETHYSTOS_KEYS:-$HOME/.amethystos/keys}"
 echo "== Build properties"
 grep -E '^ro\.build\.(type|tags|version\.incremental|date)=' "$OUT/system/build.prop" || true
 grep -E '^(ro\.lineage\.(version|device|releasetype)|ro\.amethystos\.version|lineage\.updater\.uri)=' \
-    "$OUT/product/build.prop" 2>/dev/null || true
+    "$PROD_PROP" 2>/dev/null || true
 
 echo
 echo "== Artifacts"
@@ -36,8 +38,8 @@ fi
 if ! grep -q '^ro\.build\.type=user$' "$OUT/system/build.prop"; then
     echo "ERROR: not a user build (ro.build.type)" >&2; exit 1
 fi
-if ! grep -q '^lineage\.updater\.uri=https://beslintony\.github\.io/amethystos/ota/amethyst\.json$' "$OUT/product/build.prop" 2>/dev/null; then
-    echo "ERROR: lineage.updater.uri missing or wrong in product/build.prop" >&2; exit 1
+if ! grep -q '^lineage\.updater\.uri=https://beslintony\.github\.io/amethystos/ota/amethyst\.json$' "$PROD_PROP" 2>/dev/null; then
+    echo "ERROR: lineage.updater.uri missing or wrong in $PROD_PROP" >&2; exit 1
 fi
 
 echo
