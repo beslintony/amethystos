@@ -1,0 +1,62 @@
+{
+  "name": "AmethystOS Recommended Open-Source App Suite",
+  "notes": "Curated, zero-telemetry open-source apps to pair with AmethystOS without bloating /system. Update via Droid-ify (F-Droid) or Obtainium.",
+  "apps": [
+    {
+      "role": "Contacts",
+      "name": "Fossify Contacts",
+      "package": "org.fossify.contacts",
+      "source": "https://github.com/FossifyOrg/Contacts",
+      "license": "GPL-3.0",
+      "why": "Modern Material You UI, offline-first, fast search, vCard/CardDAV support"
+    },
+    {
+      "role": "Messages (SMS/MMS)",
+      "name": "QUIK SMS",
+      "package": "dev.octoshrimpy.quik",
+      "source": "https://github.com/octoshrimpy/quik",
+      "license": "GPL-3.0",
+      "why": "Actively maintained QKSMS fork with Material You, OTP copy, scheduled send, dual-SIM"
+    },
+    {
+      "role": "File Manager & Desk Storage",
+      "name": "Material Files",
+      "package": "me.zhanghai.android.files",
+      "source": "https://github.com/zhanghai/MaterialFiles",
+      "license": "GPL-3.0",
+      "why": "Material 3 file manager with built-in SFTP, SMB, FTP, and WebDAV for AmethystOS Desk"
+    },
+    {
+      "role": "Keyboard",
+      "name": "HeliBoard",
+      "package": "helium314.keyboard",
+      "source": "https://github.com/Helium314/HeliBoard",
+      "license": "GPL-3.0",
+      "why": "Privacy-focused Material You keyboard with clipboard history and customizable toolbar"
+    },
+    {
+      "role": "Browser",
+      "name": "Cromite",
+      "package": "org.cromite.cromite",
+      "source": "https://github.com/uazo/cromite",
+      "license": "BSD-3-Clause",
+      "why": "Hardened open-source Chromium with built-in ad/tracker blocking"
+    },
+    {
+      "role": "Desk & PC Continuity",
+      "name": "KDE Connect",
+      "package": "org.kde.kdeconnect_tp",
+      "source": "https://invent.kde.org/network/kdeconnect-android",
+      "license": "GPL-2.0+",
+      "why": "Clipboard sync, file transfer, remote input, and notifications with Linux/Windows/macOS"
+    },
+    {
+      "role": "Open App Store",
+      "name": "Droid-ify",
+      "package": "com.looker.droidify",
+      "source": "https://github.com/Droid-ify/client",
+      "license": "GPL-3.0",
+      "why": "Fast Material You F-Droid client for independent app updates"
+    }
+  ]
+}

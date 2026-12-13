@@ -74,15 +74,24 @@ the fallback. Avoid pure black in dark mode except for OLED-specific surfaces.
 
 ## App set
 
-Ship only:
+Ship in `/system` / `/product` only:
 
-- LineageOS core (Dialer, Messages, Contacts, Calendar, Clock, Files, Gallery,
-  Recorder, Calculator, Browser/Jelly, Camera/Aperture).
+- LineageOS 24 modern core (Dialer + `DialerOverlayAmethyst`, Aperture, Glimpse gallery,
+  Twelve music, Etar calendar, Recorder, Seedvault backup, Clock, Calculator, Files/DocumentsUI, Jelly).
 - Aperture (the only camera) with per-sensor profiles.
 - Dolby app + ViPER app (advanced UIs).
 - `AmethystParts` (single device-side Settings extension for Performance, Audio, Desk & About;
   no fork of `packages/apps/Settings`).
 - No GApps, no Play Store, no Xiaomi apps, no duplicate browsers/galleries.
+
+Curated user-updatable open-source upgrades (kept out of `/system` so security updates
+don't wait for full ROM OTAs; catalogued in [`apps/recommended-apps.json`](../apps/recommended-apps.json)):
+
+- **Fossify Contacts** (modern Material You contacts) & **QUIK SMS** (Material You SMS with OTP copy)
+- **Material Files** (SFTP/SMB/FTP/WebDAV for AmethystOS Desk)
+- **HeliBoard** (Material You privacy keyboard)
+- **Cromite** (hardened open-source Chromium with adblock)
+- **KDE Connect** (PC/Desk continuity) & **Droid-ify** (F-Droid client)
 
 ## Branding assets
 
