@@ -30,6 +30,13 @@
            remote="amethystos"
            revision="lineage-24.0" />
 
+  <!-- Recovery PD mapper dependency; the fork carries recovery_available. -->
+  <remove-project name="LineageOS/android_external_json-c" />
+  <project name="android_external_json-c"
+           path="external/json-c"
+           remote="amethystos"
+           revision="lineage-24.0" />
+
   <!-- Shared Xiaomi hardware support (kept on upstream LineageOS) -->
   <project name="android_hardware_xiaomi"
            path="hardware/xiaomi"
