@@ -62,6 +62,10 @@ if [ -z "${LINEAGE_BUILD:-}" ]; then
 fi
 
 echo "Building with -j$JOBS"
+if [ "${BUILD_NICE:-1}" = "1" ]; then
+    renice -n 19 -p $$ >/dev/null 2>&1 || true
+    ionice -c 3 -p $$ >/dev/null 2>&1 || true
+fi
 m -j"$JOBS" bacon
 
 OUT="out/target/product/amethyst"
