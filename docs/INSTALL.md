@@ -7,6 +7,7 @@
 
 - HyperOS Global `OS3.0.307.0.WOPMIXM` or newer same-region firmware.
 - Unlocked bootloader.
+- **Remove your Google account in HyperOS before wiping** (Settings → Accounts → remove Google account). Because AmethystOS is vanilla (no GApps), leaving Factory Reset Protection (FRP) active from HyperOS causes Android 17 to hide notifications, restrict Quick Settings, and block setting a lock screen PIN/fingerprint until FRP is cleared.
 - `adb` and `fastboot` from Android platform-tools.
 - The AmethystOS zip and the `recovery.img` from the **same build**.
 - A full stock fastboot package for your exact model, for recovery.
