@@ -1,6 +1,52 @@
 # Changelog
 
-## 0.2.0 (staged on `amethystos/parts`)
+## 0.6.2 (2026-12-13)
+
+Hardware, recovery, power-HAL, and status-bar polish release:
+
+- **Recovery real battery % & race-free sideload:**
+  - Staged the 6 ADSP DLKMs in `vendor_boot` (`modules.load.recovery`), `pd-mapper.recovery` + QMI/`libjson` recovery libraries, and build-time `/vendor/firmware_mnt` mountpoint.
+  - Mounted active `modem${ro.boot.slot_suffix}` read-only on `/firmware` (for `ueventd`) and `/vendor/firmware_mnt` (for `pd-mapper`), ran `vendor.pd_mapper` under `u:r:recovery:s0`, and unmounted cleanly on `init.svc.vendor.pd_mapper=stopped` so sideload never hits `EBUSY`.
+  - Added `allow init vendor_sysfs_battery_supply:dir r_dir_perms;` to eliminate the 15s recovery boot wait stall.
+- **Power HAL (`libperfmgr`) + WALT + `task_profiles.json`:**
+  - Moved `init.target.power.rc` from `/vendor/etc/init/hw/` to `/vendor/etc/init/` so `vendor.powerhal.init=1` actually runs at boot.
+  - Added `chown system system` / `chmod 0664` on the 6 WALT sysfs nodes (`adaptive_high_freq`, `down_rate_limit_us`) with `vendor_init` `setattr` permission and `hal_power_default` CPU sysfs access.
+  - Added `/vendor/etc/task_profiles.json` for `SCHED_QOS_*`, `PreferIdleSet`, and `PreferHighCapSet`.
+- **Flashlight QS tile & Fingerprint / UDFPS:**
+  - Removed broken custom `TorchTileService` and added backgrounded `UserTileSpecRepository` migration to AOSP's native `flashlight` tile.
+  - Made `UdfpsHandler::mLastHbmValue` atomic, restored Goodix perf shim props (`ro.vendor.extension_library`, `ro.vendor.perf-hal.ver=3.0` with `ro.vendor.perf.scroll_opt=0`), and added `hal_fingerprint.te` + `hal_sensors.te` rules.
+- **Refresh-rate idle drop & Display/Telecomm overlays:**
+  - Unpinned `min_refresh_rate=0.0f` across all performance profiles with a one-time boot migration from `0.6.0`.
+  - Fixed `config_mainDisplayShape` for the 1220×2712 rounded screen and fixed `TelecommOverlayAmethyst` target (`com.android.server.telecom.resources` / `TelecomLibCustomization`).
+- **Status-bar battery percentage inside circle icon:**
+  - Always displays percentage inside the circle when enabled (including `100` at `0.32f` scale and while charging, with the green/amber ring indicating charging/power-save), and preserves mode `2` on redundant enable in `BatteryPercentageSwitchPreference`.
+
+## 0.6.1 (2026-12-13)
+
+Battery, thermals, battery-percentage-in-icon, and full AmethystOS branding:
+
+- Softened `INTERACTION`, `LAUNCH`, and ADPF boosts in `powerhint.json`, restored Wi-Fi thermal mitigation (`gThermalMitigationEnable=1`), fixed `ro.product.device` zRAM swappiness (`160`), lowered SurfaceFlinger idle/touch timers (`600ms`/`400ms`), and fixed AOD brightness floor (`0.0`).
+- Exposed **Settings → Battery → Battery percentage** (`config_battery_percentage_setting_available=true`) wired directly to `LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT`, synced with **Settings → System → Status bar**, with font-scale-independent `CircleBatteryBody` sizing.
+- **About phone** now shows **AmethystOS version** (`AmethystOS <ver> (LineageOS 24.0 base)`) while keeping `ro.lineage.*` intact for OTA & MindTheGapps survival.
+- **Updater** shows AmethystOS version with the 3D faceted crystal emblem, custom faceted diamond AGSL background shader, and dynamic Material You `primary` Lottie animations; replaced remaining LineageOS teal icons (`Settings`, `Launcher3`, `Updater`, framework default app icon) and safely disabled `stats.lineageos.org`.
+
+## 0.6.0 (2026-12-13)
+
+- Unpacked all 6 `AmethystParts` sub-menus directly into **Settings → System**, unified **AmethystOS updates**, disabled diagnostics by default (`def_stats_collection=false`), and skipped the Lineage diagnostics page in Google SetupWizard (`wizard_script.xml`).
+
+## 0.5.0 / 0.5.1 (2026-12-13)
+
+- Applied Calm Amethyst Monet seed (`#6D3BD1`), rebranded AmethystOS Recovery & `fastbootd`, bundled 7 core Google Material You apps, and populated all 7 `default_wallpaper.png` density buckets so the AmethystOS default wallpaper wins over LineageOS build-time overlays.
+
+## 0.4.0 (2026-12-13)
+
+- Integrated MindTheGapps (`cinnamonbun` / Android 17) directly into the ROM build with A/B OTA survival.
+
+## 0.3.1 (2026-12-13)
+
+- Fixed `fstab.qcom` first-stage mount (`ext4` ordering) and hardware-verified clean boot on `amethyst`.
+
+## 0.2.0 (2026-12-13)
 
 Performance, battery, `AmethystParts`, display/privacy polish, and Desk Mode foundation:
 

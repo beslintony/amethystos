@@ -1,0 +1,314 @@
+diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
+index 8b8d9ffa110..227314a8aa4 100644
+--- a/res/values/cm_strings.xml
++++ b/res/values/cm_strings.xml
+@@ -39,6 +39,7 @@
+ 
+     <!-- Device Info screen. LineageOS legal. -->
+     <string name="lineagelicense_title">LineageOS legal</string>
++    <string name="amethystos_version_title">AmethystOS version</string>
+ 
+     <!-- [CHAR LIMIT=NONE] Device Info screen. Countdown for user taps to enable development settings -->
+     <string name="show_dev_countdown_cm">{count, plural,
+diff --git a/res/xml/my_device_info.xml b/res/xml/my_device_info.xml
+index 9148a9d23f1..585fc9401fa 100644
+--- a/res/xml/my_device_info.xml
++++ b/res/xml/my_device_info.xml
+@@ -145,11 +145,11 @@
+             android:fragment="com.android.settings.deviceinfo.firmwareversion.FirmwareVersionSettings"
+             settings:controller="com.android.settings.deviceinfo.firmwareversion.FirmwareVersionPreferenceController"/>
+ 
+-        <!-- Lineage version -->
++        <!-- AmethystOS version -->
+         <Preference
+             android:key="lineage_os_version"
+             android:order="43"
+-            android:title="@*lineageos.platform:string/lineage_version"
++            android:title="@string/amethystos_version_title"
+             android:summary="@string/summary_placeholder"
+             settings:enableCopying="true"
+             settings:controller="com.android.settings.deviceinfo.firmwareversion.LineageVersionDetailPreferenceController"/>
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
+index 913207039f8..8c9cc49ec3e 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
++++ b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
+@@ -47,7 +47,7 @@ class LineageVersionDetailPreference :
+         get() = R.string.os_firmware_version_purpose
+ 
+     override val title: Int
+-        get() = org.lineageos.platform.internal.R.string.lineage_version
++        get() = R.string.amethystos_version_title
+ 
+     override val indexable
+         get() = false
+@@ -65,8 +65,18 @@ class LineageVersionDetailPreference :
+         preference.onPreferenceClickListener = this
+     }
+ 
+-    override fun getSummary(context: Context): CharSequence =
+-        SystemProperties.get(LINEAGE_VERSION_PROPERTY, context.getString(R.string.unknown));
++    override fun getSummary(context: Context): CharSequence {
++        val amethystVersion = SystemProperties.get(AMETHYSTOS_VERSION_PROPERTY, "")
++        if (amethystVersion.isNotEmpty()) {
++            val baseVersion = SystemProperties.get(LINEAGE_BUILD_VERSION_PROPERTY, "")
++            return if (baseVersion.isNotEmpty()) {
++                "AmethystOS $amethystVersion (LineageOS $baseVersion base)"
++            } else {
++                "AmethystOS $amethystVersion"
++            }
++        }
++        return SystemProperties.get(LINEAGE_VERSION_PROPERTY, context.getString(R.string.unknown))
++    }
+ 
+     // return true swallows the click event, while return false will start the intent
+     override fun onPreferenceClick(preference: Preference): Boolean {
+@@ -105,6 +115,8 @@ class LineageVersionDetailPreference :
+         const val ACTIVITY_TRIGGER_COUNT = 3
+         const val DELAY_TIMER_MILLIS = 500L
+ 
++        const val AMETHYSTOS_VERSION_PROPERTY: String = "ro.amethystos.version"
++        const val LINEAGE_BUILD_VERSION_PROPERTY: String = "ro.lineage.build.version"
+         const val LINEAGE_VERSION_PROPERTY: String = "ro.lineage.version"
+ 
+         const val PLATLOGO_PACKAGE_NAME: String = "org.lineageos.lineageparts"
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
+index b98ab96bfaf..6a40749837c 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
+@@ -42,6 +42,8 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+     private static final int DELAY_TIMER_MILLIS = 500;
+     private static final int ACTIVITY_TRIGGER_COUNT = 3;
+ 
++    private static final String KEY_AMETHYSTOS_VERSION_PROP = "ro.amethystos.version";
++    private static final String KEY_LINEAGE_BUILD_VERSION_PROP = "ro.lineage.build.version";
+     private static final String KEY_LINEAGE_VERSION_PROP = "ro.lineage.version";
+ 
+     private static final String PLATLOGO_PACKAGE_NAME = "org.lineageos.lineageparts";
+@@ -77,6 +79,14 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+ 
+     @Override
+     public CharSequence getSummary() {
++        final String amethystVersion = SystemProperties.get(KEY_AMETHYSTOS_VERSION_PROP, "");
++        if (!TextUtils.isEmpty(amethystVersion)) {
++            final String baseVersion = SystemProperties.get(KEY_LINEAGE_BUILD_VERSION_PROP, "");
++            if (!TextUtils.isEmpty(baseVersion)) {
++                return "AmethystOS " + amethystVersion + " (LineageOS " + baseVersion + " base)";
++            }
++            return "AmethystOS " + amethystVersion;
++        }
+         return SystemProperties.get(KEY_LINEAGE_VERSION_PROP,
+                 mContext.getString(R.string.unknown));
+     }
+diff --git a/src/com/android/settings/display/BatteryPercentagePreferenceController.java b/src/com/android/settings/display/BatteryPercentagePreferenceController.java
+index b859c78af5f..ec9292af0c0 100644
+--- a/src/com/android/settings/display/BatteryPercentagePreferenceController.java
++++ b/src/com/android/settings/display/BatteryPercentagePreferenceController.java
+@@ -31,6 +31,8 @@ import com.android.settings.core.BasePreferenceController;
+ import com.android.settings.core.PreferenceControllerMixin;
+ import com.android.settings.overlay.FeatureFactory;
+ 
++import lineageos.providers.LineageSettings;
++
+ /**
+  * A controller to manage the switch for showing battery percentage in the status bar.
+  */
+@@ -65,19 +67,32 @@ public class BatteryPercentagePreferenceController extends BasePreferenceControl
+                 : UNSUPPORTED_ON_DEVICE;
+     }
+ 
++    private static final int BATTERY_STYLE_TEXT = 2;
++
+     @Override
+     public void updateState(Preference preference) {
+-        int setting = Settings.System.getInt(mContext.getContentResolver(),
+-                SHOW_BATTERY_PERCENT,
+-                mContext.getResources().getBoolean(
+-                        R.bool.config_defaultBatteryPercentageSetting) ? 1 : 0);
++        int iconStyle = LineageSettings.System.getInt(mContext.getContentResolver(),
++                LineageSettings.System.STATUS_BAR_BATTERY_STYLE, 0);
++        if (iconStyle == BATTERY_STYLE_TEXT) {
++            preference.setEnabled(false);
++            ((TwoStatePreference) preference).setChecked(true);
++            return;
++        }
++        preference.setEnabled(true);
++        int defaultMode = mContext.getResources().getBoolean(
++                R.bool.config_defaultBatteryPercentageSetting) ? 1 : 0;
++        int setting = LineageSettings.System.getInt(mContext.getContentResolver(),
++                LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT, defaultMode);
+ 
+-        ((TwoStatePreference) preference).setChecked(setting == 1);
++        ((TwoStatePreference) preference).setChecked(setting != 0);
+     }
+ 
+     @Override
+     public boolean onPreferenceChange(Preference preference, Object newValue) {
+         boolean showPercentage = (Boolean) newValue;
++        LineageSettings.System.putInt(mContext.getContentResolver(),
++                LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
++                showPercentage ? 1 : 0);
+         Settings.System.putInt(mContext.getContentResolver(), SHOW_BATTERY_PERCENT,
+                 showPercentage ? 1 : 0);
+         FeatureFactory.getFeatureFactory().getMetricsFeatureProvider()
+diff --git a/src/com/android/settings/display/BatteryPercentageSwitchPreference.kt b/src/com/android/settings/display/BatteryPercentageSwitchPreference.kt
+index 97aa3efeea0..512f57596a2 100644
+--- a/src/com/android/settings/display/BatteryPercentageSwitchPreference.kt
++++ b/src/com/android/settings/display/BatteryPercentageSwitchPreference.kt
+@@ -17,19 +17,24 @@ package com.android.settings.display
+ 
+ import android.app.settings.SettingsEnums.OPEN_BATTERY_PERCENTAGE
+ import android.content.Context
++import android.database.ContentObserver
++import android.os.Handler
++import android.os.Looper
+ import android.provider.Settings
+ import com.android.settings.R
+ import com.android.settings.Utils
+ import com.android.settings.contract.KEY_BATTERY_PERCENTAGE
+ import com.android.settings.metrics.PreferenceActionMetricsProvider
++import com.android.settingslib.datastore.AbstractKeyedDataObservable
+ import com.android.settingslib.datastore.KeyValueStore
+-import com.android.settingslib.datastore.KeyValueStoreDelegate
+ import com.android.settingslib.datastore.SettingsSystemStore
+ import com.android.settingslib.metadata.PreferenceAvailabilityProvider
++import com.android.settingslib.metadata.PreferenceChangeReason
+ import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+ import com.android.settingslib.metadata.ReadWritePermit
+ import com.android.settingslib.metadata.SensitivityLevel
+ import com.android.settingslib.metadata.SwitchPreference
++import lineageos.providers.LineageSettings
+ 
+ // LINT.IfChange
+ class BatteryPercentageSwitchPreference :
+@@ -48,7 +53,7 @@ class BatteryPercentageSwitchPreference :
+     override fun tags(context: Context) = arrayOf(KEY_BATTERY_PERCENTAGE)
+ 
+     override fun storage(context: Context): KeyValueStore =
+-        BatteryPercentageStorage(context, SettingsSystemStore.get(context))
++        BatteryPercentageStorage(context)
+ 
+     override val availabilityDescription =
+         "The device must have a battery present and the device must support making the battery percentage setting available."
+@@ -61,6 +66,13 @@ class BatteryPercentageSwitchPreference :
+                 com.android.internal.R.bool.config_battery_percentage_setting_available
+             )
+ 
++    override fun isEnabled(context: Context): Boolean =
++        LineageSettings.System.getInt(
++            context.contentResolver,
++            LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
++            0,
++        ) != BATTERY_STYLE_TEXT
++
+     override fun getReadPermissions(context: Context) = SettingsSystemStore.getReadPermissions()
+ 
+     override fun getReadPermit(context: Context, callingPid: Int, callingUid: Int) =
+@@ -81,20 +93,99 @@ class BatteryPercentageSwitchPreference :
+     @Suppress("UNCHECKED_CAST")
+     private class BatteryPercentageStorage(
+         private val context: Context,
+-        private val settingsStore: KeyValueStore,
+-    ) : KeyValueStoreDelegate {
+-
+-        override val keyValueStoreDelegate
+-            get() = settingsStore
++    ) : AbstractKeyedDataObservable<String>(), KeyValueStore {
++
++        private val settingsObserver =
++            object : ContentObserver(Handler(Looper.getMainLooper())) {
++                override fun onChange(selfChange: Boolean) {
++                    notifyChange(KEY, PreferenceChangeReason.STATE)
++                }
++            }
++
++        override fun contains(key: String) = key == KEY
++
++        override fun <T : Any> getValue(key: String, valueType: Class<T>): T? {
++            val iconStyle =
++                LineageSettings.System.getInt(
++                    context.contentResolver,
++                    LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
++                    0,
++                )
++            if (iconStyle == BATTERY_STYLE_TEXT) {
++                return true as T
++            }
++            val defaultMode =
++                if (
++                    context.resources.getBoolean(
++                        com.android.internal.R.bool.config_defaultBatteryPercentageSetting
++                    )
++                ) {
++                    SHOW_PERCENT_INSIDE
++                } else {
++                    SHOW_PERCENT_HIDDEN
++                }
++            val mode =
++                LineageSettings.System.getInt(
++                    context.contentResolver,
++                    LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
++                    defaultMode,
++                )
++            return (mode != SHOW_PERCENT_HIDDEN) as T
++        }
++
++        override fun <T : Any> setValue(key: String, valueType: Class<T>, value: T?) {
++            val enabled = value as? Boolean ?: false
++            val currentMode =
++                LineageSettings.System.getInt(
++                    context.contentResolver,
++                    LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
++                    SHOW_PERCENT_HIDDEN,
++                )
++            val targetMode =
++                if (enabled) {
++                    if (currentMode != SHOW_PERCENT_HIDDEN) currentMode else SHOW_PERCENT_INSIDE
++                } else {
++                    SHOW_PERCENT_HIDDEN
++                }
++            LineageSettings.System.putInt(
++                context.contentResolver,
++                LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
++                targetMode,
++            )
++            Settings.System.putInt(
++                context.contentResolver,
++                Settings.System.SHOW_BATTERY_PERCENT,
++                if (enabled) 1 else 0,
++            )
++        }
++
++        override fun onFirstObserverAdded() {
++            context.contentResolver.registerContentObserver(
++                LineageSettings.System.getUriFor(
++                    LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT
++                ),
++                false,
++                settingsObserver,
++            )
++            context.contentResolver.registerContentObserver(
++                LineageSettings.System.getUriFor(
++                    LineageSettings.System.STATUS_BAR_BATTERY_STYLE
++                ),
++                false,
++                settingsObserver,
++            )
++        }
+ 
+-        override fun <T : Any> getDefaultValue(key: String, valueType: Class<T>) =
+-            context.resources.getBoolean(
+-                com.android.internal.R.bool.config_defaultBatteryPercentageSetting
+-            ) as T
++        override fun onLastObserverRemoved() {
++            context.contentResolver.unregisterContentObserver(settingsObserver)
++        }
+     }
+ 
+     companion object {
+         const val KEY = Settings.System.SHOW_BATTERY_PERCENT
++        private const val SHOW_PERCENT_HIDDEN = 0
++        private const val SHOW_PERCENT_INSIDE = 1
++        private const val BATTERY_STYLE_TEXT = 2
+     }
+ }
+ // LINT.ThenChange(BatteryPercentagePreferenceController.java)

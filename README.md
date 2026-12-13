@@ -4,13 +4,13 @@
 
 AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pro+ 5G**
 (`amethyst`, SM7635 / Snapdragon 7s Gen 3). It is based on **LineageOS 24.0
-(Android 17)** and adds a curated set of device extras on top:
+(Android 17)** and adds a curated set of device extras and UI polish on top:
 
-- Aperture (LineageOS open camera) with per-sensor/lens profiles
-- Dolby Atmos / DAX3 audio processing
-- ViPER4Android FX
-- LineageOS's clean, de-Googled base (vanilla zip, no GApps)
-- Signed release builds with a working OTA updater
+- **Calm Amethyst Material 3 Expressive UI:** `#6D3BD1` / `#9E7BFF` / `#C9A7FF` seed palette, custom wallpapers, faceted crystal boot animation, rebranded AmethystOS Recovery & `fastbootd`, and rebranded Updater card with custom AGSL crystal shader
+- **Unpacked `AmethystParts` in Settings → System:** Performance & thermal profiles (`mi_thermald` + `libperfmgr`/ADPF), Per-App 60/120 Hz Refresh Rate, Display & Anti-flicker (DC dimming), Audio (Dolby Atmos / DAX3 + ViPER4Android FX guard), Privacy & USB lock, and Desk Mode
+- **Built-in MindTheGapps (`cinnamonbun`) + 7 core Google Material You apps** (pre-bundled with OTA survival via `backuptool_ab.sh`)
+- **Aperture open camera** with per-sensor/lens profiles and 4K30/60 video tuning
+- **Real ADSP battery & charging reporting in Recovery**, status-bar battery percentage inside the circle icon (including while charging), and signed `user` (`release-keys`) builds with GitHub Pages OTA metadata
 
 > **Unofficial.** This project is not affiliated with LineageOS, Xiaomi, or the
 > upstream device maintainers. Flashing custom firmware can brick your device.
@@ -21,20 +21,22 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 
 | Item | Value |
 |---|---|
-| Version | [0.1.0 pre-release](https://github.com/beslintony/amethystos/releases/tag/v0.1.0) (2026-12-13) |
-| Base | LineageOS 24.0 / Android 17 (`CP2A`) |
+| Version | [0.6.2](https://github.com/beslintony/amethystos/releases) (2026-12-13) |
+| Base | LineageOS 24.0 / Android 17 (`CP2A.260605.016`) |
 | Kernel | Prebuilt GKI 6.1 kit for Global 307 |
 | Firmware base | HyperOS Global `OS3.0.307.0.WOPMIXM` |
+| GApps | Built-in MindTheGapps (`cinnamonbun`) + 7 Google Material You apps |
 | Build variant | `user`, signed with project release keys |
-| OTA | LineageOS Updater + GitHub Pages metadata + GitHub Releases assets |
+| OTA | AmethystOS Updater + GitHub Pages metadata + GitHub Releases assets |
 
 ## Download
 
-Signed pre-release (not hardware-tested yet):
+See [GitHub Releases](https://github.com/beslintony/amethystos/releases) for the latest signed builds (`AmethystOS-*.zip.part*` + `recovery.img` + `SHA256SUMS.txt`). Because builds with built-in GApps exceed GitHub's 2 GiB single-asset limit, reassemble split zips with:
 
-- [AmethystOS 0.1.0 zip](https://github.com/beslintony/amethystos/releases/download/v0.1.0/AmethystOS-0.1.0-20261213-amethyst.zip)
-- [Recovery image](https://github.com/beslintony/amethystos/releases/download/v0.1.0/AmethystOS-0.1.0-20261213-amethyst-recovery.img)
-- [Release notes](docs/RELEASE-0.1.0.md)
+```bash
+cat AmethystOS-*-amethyst.zip.part* > AmethystOS-amethyst.zip
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
 
 ## Repositories
 
@@ -44,6 +46,7 @@ Signed pre-release (not hardware-tested yet):
 | Device tree | [`beslintony/android_device_xiaomi_amethyst`](https://github.com/beslintony/android_device_xiaomi_amethyst) |
 | Kernel kit | [`beslintony/android_device_xiaomi_amethyst-kernel`](https://github.com/beslintony/android_device_xiaomi_amethyst-kernel) |
 | Vendor blobs | [`beslintony/proprietary_vendor_xiaomi_amethyst`](https://github.com/beslintony/proprietary_vendor_xiaomi_amethyst) |
+| `json-c` (recovery `pd-mapper` dep) | [`beslintony/android_external_json-c`](https://github.com/beslintony/android_external_json-c) |
 | Dolby | [`beslintony/android_hardware_dolby`](https://github.com/beslintony/android_hardware_dolby) |
 | ViPER4Android | [`beslintony/packages_apps_ViPER4AndroidFX`](https://github.com/beslintony/packages_apps_ViPER4AndroidFX) |
 
@@ -53,10 +56,12 @@ Signed pre-release (not hardware-tested yet):
 git clone https://github.com/beslintony/amethystos
 cd amethystos
 ./scripts/sync.sh              # repo init + sync (~100+ GB, first run)
+./scripts/apply-patches.sh     # apply upstream LineageOS UI/branding/QS patches
+./scripts/rebrand-recovery.py  # apply Calm Amethyst recovery assets & colors
 ./scripts/keys.sh              # generate release keys (once)
 ./scripts/check-device-tree.sh # validate powerhint.json, XML overlays & tree hygiene
 ./scripts/build.sh             # lunch amethystos_amethyst + bacon
-./scripts/verify-build.sh      # verify release-keys signature, OTA cert & props
+./scripts/verify-build.sh      # verify release-keys, OTA cert, powerhint.json & recovery root
 ./scripts/flash.sh             # flash recovery & sideload zip
 ./scripts/post-flash-check.sh  # verify SELinux, libperfmgr, release-keys & hardware
 ./scripts/benchmark.sh         # capture ADB baseline (thermals, ZRAM, EROFS, Camera2)

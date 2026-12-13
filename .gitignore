@@ -8,3 +8,6 @@ dist/
 !docs/ota/*.json
 
 branding/out/
+
+__pycache__/
+*.pyc

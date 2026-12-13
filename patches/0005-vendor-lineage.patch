@@ -1,0 +1,13 @@
+diff --git a/config/common_mobile.mk b/config/common_mobile.mk
+index 83ad397c..070cf13b 100644
+--- a/config/common_mobile.mk
++++ b/config/common_mobile.mk
+@@ -58,7 +58,7 @@ PRODUCT_COPY_FILES += \
+ 
+ # Legal
+ PRODUCT_PRODUCT_PROPERTIES += \
+-    ro.lineagelegal.url=https://lineageos.org/legal
++    ro.lineagelegal.url=https://beslintony.github.io/amethystos/legal.html
+ 
+ # Media
+ PRODUCT_PRODUCT_PROPERTIES += \

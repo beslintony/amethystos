@@ -1,0 +1,17 @@
+diff --git a/src/org/lineageos/lineageparts/lineagestats/StatsUploadJobService.java b/src/org/lineageos/lineageparts/lineagestats/StatsUploadJobService.java
+index ba029f7..70480ce 100644
+--- a/src/org/lineageos/lineageparts/lineagestats/StatsUploadJobService.java
++++ b/src/org/lineageos/lineageparts/lineagestats/StatsUploadJobService.java
+@@ -155,7 +155,11 @@ public class StatsUploadJobService extends JobService {
+     }
+ 
+     private boolean uploadToLineage(JSONObject json) throws IOException {
+-        final Uri uri = Uri.parse(getString(R.string.stats_lineage_url));
++        final String endpoint = getString(R.string.stats_lineage_url);
++        if (endpoint == null || endpoint.isEmpty()) {
++            return true;
++        }
++        final Uri uri = Uri.parse(endpoint);
+         URL url = new URL(uri.toString());
+         HttpURLConnection urlConnection = (HttpURLConnection) url.openConnection();
+         try {

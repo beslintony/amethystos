@@ -1,0 +1,138 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt b/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt
+index 316a326def8d..9b6ea37559f0 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt
+@@ -181,6 +181,7 @@ constructor(
+     }
+ 
+     private suspend fun loadTilesFromSettingsAndParse(userId: Int): List<TileSpec> {
++        migrateLegacyTorchTile(userId)
+         val loadedTiles = loadTilesFromSettings(userId)
+         if (loadedTiles.isNotEmpty()) {
+             _tilesUpgradePath.send(TilesUpgradePath.ReadFromSettings(loadedTiles.toSet()))
+@@ -190,6 +191,36 @@ constructor(
+         return parseTileSpecs(loadedTiles, userId)
+     }
+ 
++    /**
++     * AmethystOS used to ship a custom TorchTileService. It selected the wrong
++     * physical camera, could not read real LED current, and was broken by QTI's
++     * transient torch callbacks. Migrate that one entry to AOSP's native tile.
++     *
++     * This runs inside SystemUI because Settings.Secure's per-package ownership
++     * means shell and AmethystParts cannot update SystemUI's persisted QS list.
++     */
++    private suspend fun migrateLegacyTorchTile(userId: Int) {
++        withContext(backgroundDispatcher) {
++            val legacySpec = "custom(org.amethystos.parts/.TorchTileService)"
++            val current = secureSettings.getStringForUser(SETTING, userId) ?: return@withContext
++            if (!current.contains(legacySpec)) return@withContext
++
++            val migrated =
++                current
++                    .split(DELIMITER)
++                    .map { spec ->
++                        if (spec.trim() == legacySpec) "flashlight" else spec.trim()
++                    }
++                    .filter { it.isNotBlank() }
++                    .distinct()
++                    .joinToString(DELIMITER)
++
++            if (migrated != current) {
++                secureSettings.putStringForUser(SETTING, migrated, null, false, userId, true)
++            }
++        }
++    }
++
+     private suspend fun loadTilesFromSettings(userId: Int): List<TileSpec> {
+         return withContext(backgroundDispatcher) {
+                 secureSettings.getStringForUser(SETTING, userId) ?: ""
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt
+index a050bca95609..cde921159718 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt
+@@ -50,13 +50,14 @@ import androidx.compose.ui.layout.Placeable
+ import androidx.compose.ui.layout.layoutId
+ import androidx.compose.ui.layout.onLayoutRectChanged
+ import androidx.compose.ui.platform.LocalLayoutDirection
++import androidx.compose.ui.text.PlatformTextStyle
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.drawText
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.rememberTextMeasurer
++import androidx.compose.ui.text.style.LineHeightStyle
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.LayoutDirection
+-import androidx.compose.ui.unit.sp
+ import androidx.compose.ui.util.fastFirstOrNull
+ import com.android.systemui.common.ui.compose.load
+ import com.android.systemui.compose.modifiers.sysuiResTag
+@@ -474,8 +475,38 @@ fun CircleBatteryBody(
+             )
+         }
+ 
+-        if (attr != null) {
+-            // Draw attribution
++        if (showLevel && level != null && attr !is BatteryGlyph.Question) {
++            // Draw charge level scaled proportionally to the circle diameter (font-scale immune).
++            // Keep showing the percentage while charging (the ring arc itself indicates charging/power-save).
++            // Use a compact scale for 3-digit 100% so it still fits cleanly inside the ring.
++            val fontScaleRatio = if (level >= 100) 0.32f else 0.44f
++            val textLayoutResult =
++                textMeasurer.measure(
++                    text = level.toString(),
++                    style =
++                        TextStyle(
++                            color = colors.attribution,
++                            fontSize = (size.height * fontScaleRatio).toSp(),
++                            fontWeight = FontWeight.Bold,
++                            platformStyle = PlatformTextStyle(includeFontPadding = false),
++                            lineHeightStyle =
++                                LineHeightStyle(
++                                    alignment = LineHeightStyle.Alignment.Center,
++                                    trim = LineHeightStyle.Trim.Both,
++                                ),
++                        ),
++                )
++
++            drawText(
++                textLayoutResult = textLayoutResult,
++                topLeft =
++                    Offset(
++                        size.width / 2 - textLayoutResult.size.width / 2f,
++                        size.height / 2 - textLayoutResult.size.height / 2f,
++                    ),
++            )
++        } else if (attr != null) {
++            // Draw attribution when percentage-inside-icon is off (or battery state is unknown)
+             inset(strokeWidth * 2f) {
+                 val attrScale = attr.scaleTo(size.width, size.height)
+                 val pathBounds = attr.path.getBounds()
+@@ -495,27 +526,6 @@ fun CircleBatteryBody(
+                     drawPath(attr.path, colors.attribution)
+                 }
+             }
+-        } else if (showLevel && level != null && level < 100) {
+-            // Draw charge level
+-            val textLayoutResult =
+-                textMeasurer.measure(
+-                    text = level.toString(),
+-                    style =
+-                        TextStyle(
+-                            color = colors.attribution,
+-                            fontSize = 6.sp,
+-                            fontWeight = FontWeight.Bold,
+-                        ),
+-                )
+-
+-            drawText(
+-                textLayoutResult = textLayoutResult,
+-                topLeft =
+-                    Offset(
+-                        size.width / 2 - textLayoutResult.size.width / 2f,
+-                        size.height / 2 - textLayoutResult.size.height / 2f,
+-                    ),
+-            )
+         }
+     }
+ }
