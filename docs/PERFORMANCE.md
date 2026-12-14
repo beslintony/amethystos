@@ -37,6 +37,15 @@ Fixed workloads:
 Record: battery percent, peak skin temperature, average FPS, jank %, and the
 top wakelocks.
 
+Repeatable procedures (see [MEASURING.md](MEASURING.md)):
+
+```bash
+./scripts/measure-gfxinfo.sh <label>            # fixed UI workload -> gfxinfo baseline
+./scripts/measure-overnight.sh start <label>    # evening: snapshot + reset batterystats
+./scripts/measure-overnight.sh collect <dir>    # morning: screen-off %/h from coulomb counters
+./scripts/compare-benchmarks.py <old> <new>     # gfxinfo/baseline diff report
+```
+
 ## Safe tuning (0.2)
 
 ### Power HAL and hints
