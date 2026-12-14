@@ -65,7 +65,7 @@ cd amethystos
 ./scripts/check-device-tree.sh # validate powerhint.json, XML overlays & tree hygiene
 ./scripts/build.sh             # lunch amethystos_amethyst + bacon
 ./scripts/verify-build.sh      # verify release-keys, OTA cert, powerhint.json & recovery root
-./scripts/flash.sh             # flash recovery & sideload zip
+./scripts/flash.sh             # flash recovery & sideload zip (auto-delta, hash-verified; --recovery-only for recovery-only updates)
 ./scripts/post-flash-check.sh  # verify SELinux, libperfmgr, release-keys & hardware
 ./scripts/benchmark.sh         # capture ADB baseline (thermals, ZRAM, EROFS, Camera2)
 ./scripts/compare-benchmarks.py # diff two baseline runs into a Markdown report

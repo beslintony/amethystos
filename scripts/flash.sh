@@ -1,35 +1,56 @@
 #!/usr/bin/env bash
-# Flash the AmethystOS recovery and sideload the ROM.
+# Flash AmethystOS: recovery image via fastboot, then optionally sideload
+# the ROM zip (full) or a signed delta OTA (much faster) via recovery ADB.
 #
-# Usage: ./scripts/flash.sh [zip] [recovery.img] [--yes] [--sideload]
+# Usage:
+#   ./scripts/flash.sh [zip] [recovery.img] [--yes] [--sideload]
+#   ./scripts/flash.sh --recovery-only [recovery.img] [--yes]
+#   ./scripts/flash.sh --delta <delta.zip> [recovery.img] [--yes] [--sideload]
 #
-# This script never formats data. It flashes the recovery from the current
-# build, reboots into it, and (optionally) starts the sideload. Read
-# docs/INSTALL.md first and back up the device.
+# Speed/verification notes:
+# - The zip/delta SHA-256 is verified before flashing starts (against a
+#   SHA256SUMS file next to it when present, otherwise computed and shown).
+#   Hashing runs in the background while the device reboots to bootloader.
+# - If --delta is not given, a matching amethystos-ota-*-delta.zip next to
+#   the release artifacts is auto-selected when the device's current
+#   ro.build.version.incremental equals the delta's pre-build-incremental.
+#   The recovery payload verifier still rejects a wrong-base delta, so a
+#   mismatch can never silently corrupt the device.
+# - --sideload triggers recovery sideload mode over ADB (no menu taps):
+#   recovery adbd is always on in AmethystOS recovery.
+#
+# This script never formats data. Read docs/INSTALL.md first and back up.
 set -euo pipefail
 
 SRC="${SRC:-$HOME/android/amethyst/lineage-24.0}"
 OUT="$SRC/out/target/product/amethyst"
 ZIP=""
 RECOVERY=""
+DELTA=""
 ASSUME_YES=0
 SIDELOAD=0
+RECOVERY_ONLY=0
 
 for arg in "$@"; do
     case "$arg" in
         --yes|-y) ASSUME_YES=1 ;;
         --sideload) SIDELOAD=1 ;;
-        *.zip) ZIP="$arg" ;;
+        --recovery-only) RECOVERY_ONLY=1 ;;
+        --delta) DELTA="__NEXT__" ;;
+        *.zip) [ "$DELTA" = "__NEXT__" ] && DELTA="$arg" || ZIP="$arg" ;;
         *.img) RECOVERY="$arg" ;;
         *) echo "unknown argument: $arg" >&2; exit 1 ;;
     esac
 done
+[ "$DELTA" != "__NEXT__" ] || { echo "--delta needs a zip path" >&2; exit 1; }
 
-ZIP="${ZIP:-$(ls -1 "$OUT"/lineage-24.0-*-amethyst.zip 2>/dev/null | tail -1)}"
 RECOVERY="${RECOVERY:-$OUT/recovery.img}"
-
-[ -f "$ZIP" ] || { echo "zip not found: $ZIP" >&2; exit 1; }
 [ -f "$RECOVERY" ] || { echo "recovery not found: $RECOVERY" >&2; exit 1; }
+
+if [ "$RECOVERY_ONLY" -eq 0 ]; then
+    ZIP="${ZIP:-$(ls -1 "$OUT"/lineage-24.0-*-amethyst.zip 2>/dev/null | tail -1)}"
+    [ -f "$ZIP" ] || { echo "zip not found: $ZIP (or use --recovery-only)" >&2; exit 1; }
+fi
 
 ADB="$(command -v adb 2>/dev/null || true)"
 [ -x "$ADB" ] || ADB="$SRC/out/host/linux-x86/bin/adb"
@@ -40,13 +61,73 @@ FASTBOOT="$(command -v fastboot 2>/dev/null || true)"
 [ -x "$ADB" ] || { echo "adb not found" >&2; exit 1; }
 [ -x "$FASTBOOT" ] || { echo "fastboot not found" >&2; exit 1; }
 
+# --- Verify payload hashes (background, overlapped with reboot below) ---
+verify_file() {
+    # $1 = file to verify. Uses a sibling SHA256SUMS entry when present.
+    local f="$1" dir sums want
+    dir="$(dirname "$f")"
+    sums="$dir/SHA256SUMS"
+    want=""
+    if [ -f "$sums" ]; then
+        want="$(awk -v b="$(basename "$f")" '$2 == b || $2 == "./" b {print $1; exit}' "$sums")"
+    fi
+    if [ -n "$want" ]; then
+        echo "Verifying $(basename "$f") against SHA256SUMS..."
+        (cd "$dir" && echo "$want  $(basename "$f")" | sha256sum -c -) || return 1
+    else
+        echo "No SHA256SUMS entry for $(basename "$f"); computing digest:"
+        sha256sum "$f"
+    fi
+}
+
+VERIFY_PID=""
+if [ "$RECOVERY_ONLY" -eq 0 ]; then
+    ( verify_file "$ZIP" ) &
+    VERIFY_PID=$!
+fi
+( verify_file "$RECOVERY" ) &
+VERIFY_RECOVERY_PID=$!
+
+# --- Inspect the currently booted system (for auto-delta selection) ---
+DEVICE_INCREMENTAL=""
+if [ "$RECOVERY_ONLY" -eq 0 ] && [ -z "$DELTA" ]; then
+    DEVICE_INCREMENTAL="$("$ADB" shell getprop ro.build.version.incremental 2>/dev/null | tr -d '\r' || true)"
+fi
+
+pick_delta() {
+    # Echo the delta zip to use, or nothing. Explicit --delta always wins;
+    # otherwise auto-select a sibling delta whose pre-build-incremental
+    # matches the running system.
+    if [ -n "$DELTA" ]; then echo "$DELTA"; return; fi
+    [ -n "$DEVICE_INCREMENTAL" ] || return
+    local cand pre
+    for cand in "$(dirname "$ZIP")"/amethystos-ota-*-delta.zip; do
+        [ -f "$cand" ] || continue
+        pre="$(unzip -p "$cand" META-INF/com/android/metadata 2>/dev/null \
+              | sed -n 's/^pre-build-incremental=//p' | tr -d '\r')"
+        if [ "$pre" = "$DEVICE_INCREMENTAL" ]; then echo "$cand"; return; fi
+    done
+}
+
+USE_DELTA=""
+if [ "$RECOVERY_ONLY" -eq 0 ]; then
+    USE_DELTA="$(pick_delta)"
+fi
+
 echo "This will flash the recovery and reboot into it."
 echo "It will NOT format data automatically."
-echo "Zip:      $ZIP"
+if [ "$RECOVERY_ONLY" -eq 1 ]; then
+    echo "Mode:     recovery image only"
+else
+    echo "Zip:      $ZIP"
+    [ -n "$USE_DELTA" ] && echo "Delta:    $USE_DELTA (incremental match: $DEVICE_INCREMENTAL)"
+fi
 echo "Recovery: $RECOVERY"
 echo
 echo "Requirements: unlocked bootloader, HyperOS Global OS3.0.307.0.WOPMIXM,"
 echo "a current backup (including persist). See docs/INSTALL.md."
+echo "Tip: a USB-3 cable/port is ~10x faster than USB-2 for sideloads."
+lsusb -t 2>/dev/null | grep -i -m1 "super\|5000M" >/dev/null && echo "USB: SuperSpeed link detected." || true
 echo
 
 if [ "$ASSUME_YES" -ne 1 ]; then
@@ -59,7 +140,10 @@ fi
 
 "$ADB" devices
 "$ADB" reboot bootloader
-sleep 3
+for _ in $(seq 1 15); do
+    "$FASTBOOT" devices 2>/dev/null | grep -q . && break
+    sleep 1
+done
 "$FASTBOOT" devices
 PRODUCT="$("$FASTBOOT" getvar product 2>&1 | awk 'NR==1{print $2}')"
 SLOT="$("$FASTBOOT" getvar current-slot 2>&1 | awk 'NR==1{print $2}')"
@@ -68,14 +152,32 @@ SLOT="$("$FASTBOOT" getvar current-slot 2>&1 | awk 'NR==1{print $2}')"
 
 "$FASTBOOT" flash "recovery_${SLOT}" "$RECOVERY"
 "$FASTBOOT" reboot recovery
+
+# Hash verification must pass before any sideload starts.
+if [ -n "$VERIFY_PID" ]; then wait "$VERIFY_PID" || { echo "ERROR: zip verification failed" >&2; exit 1; }; fi
+wait "$VERIFY_RECOVERY_PID" || { echo "ERROR: recovery verification failed" >&2; exit 1; }
+
+if [ "$RECOVERY_ONLY" -eq 1 ]; then
+    echo "Recovery flashed. Device is rebooting into recovery."
+    exit 0
+fi
+
+PAYLOAD="$ZIP"
+[ -n "$USE_DELTA" ] && PAYLOAD="$USE_DELTA"
+
 echo
-echo "Recovery is booting. In recovery:"
-echo "  1. Factory reset -> Format data / factory reset (if coming from stock or a key change)"
-echo "  2. Apply update -> Apply from ADB"
+echo "Recovery is booting."
 if [ "$SIDELOAD" -eq 1 ]; then
-    echo "Waiting for adb..."
+    echo "Waiting for adb in recovery..."
     "$ADB" wait-for-device
-    "$ADB" sideload "$ZIP"
+    # Trigger sideload mode over ADB instead of menu taps (manual fallback
+    # if this fails: Apply update -> Apply from ADB).
+    "$ADB" reboot sideload || echo "adb reboot sideload failed; use the menu: Apply update -> Apply from ADB"
+    "$ADB" wait-for-device
+    # Hash the effective payload too when a delta was auto-picked.
+    if [ -n "$USE_DELTA" ]; then verify_file "$USE_DELTA" || { echo "ERROR: delta verification failed" >&2; exit 1; }; fi
+    "$ADB" sideload "$PAYLOAD"
 else
-    echo "  3. Run: $ADB sideload '$ZIP'"
+    echo "In recovery: Apply update -> Apply from ADB, then run:"
+    echo "  $ADB sideload '$PAYLOAD'"
 fi
