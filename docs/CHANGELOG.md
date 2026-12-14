@@ -27,6 +27,14 @@ every place our defaults diverged. Details in
 - **AmethystParts UI cleanup:** shorter Settings → System summaries (EN/DE),
   compact two-line Perf telemetry, per-app refresh picker disabled while its
   toggle is off.
+- **Recovery metadata + device info:** header shows `AmethystOS <version>`
+  with product model/device (Lineage fallback retained); Advanced menu gains
+  **Show device info** (build/version/fingerprint, slot, verified-boot and
+  vbmeta state). Recorded as `patches/0006-bootable-recovery.patch`.
+- **AmethystParts additions:** Hardware page gains a battery cycle-count row
+  and a Power section with Reboot to recovery / Reboot to bootloader.
+- **OTA:** signed 0.6.3→0.6.4 delta (~20 MB) and a populated
+  `docs/ota/amethyst.json` prepared locally (not yet published).
 
 ## 0.6.3 (2026-12-14)
 

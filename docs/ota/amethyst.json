@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "datetime": 1797242439,
+    "files": [
+      {
+        "filename": "amethystos-ota-063-to-064-delta.zip",
+        "sha256": "ff220d7ae04a18507a36a3a8509d850edf5989c7241b1f893a276cc2156fab8e",
+        "size": 21376840,
+        "url": "https://github.com/beslintony/amethystos/releases/download/v0.6.4/amethystos-ota-063-to-064-delta.zip",
+        "ota_property_files": "payload_metadata.bin:6957:277488,payload.bin:6957:21366650,payload_properties.txt:21373665:154,apex_info.pb:3647:1773,care_map.pb:5467:1443,metadata:69:843,metadata.pb:980:2619"
+      }
+    ],
+    "type": "UNOFFICIAL",
+    "version": "24.0"
+  }
+]
