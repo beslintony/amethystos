@@ -1,7 +1,31 @@
 # OTA updates
 
 AmethystOS uses the LineageOS `Updater` app with a project-owned metadata
-endpoint and GitHub Releases for the payload. No server is required.
+endpoint and GitHub Releases for payloads. No server is required.
+
+## Current status: manual updates (0.2.0 and newer)
+
+Every signed build since `0.2.0` is larger than GitHub's **2 GiB per-asset
+limit** (built-in GApps plus full system images), so releases are published as
+three `*.zip.part*` assets instead of one zip.
+
+The LineageOS Updater downloads exactly one URL (`files[0].url`) and verifies
+its SHA-256 as a single file. It cannot reassemble split assets, so automatic
+OTA is paused and [`ota/amethyst.json`](ota/amethyst.json) is intentionally an
+empty array (`[]`). The Updater then reports "no updates" instead of offering a
+download that cannot be verified.
+
+Update by reassembling the parts and sideloading the result:
+
+```bash
+cat AmethystOS-0.6.2-20261213-amethyst.zip.part* \
+  > AmethystOS-0.6.2-20261213-amethyst.zip
+sha256sum -c SHA256SUMS.txt --ignore-missing
+adb sideload AmethystOS-0.6.2-20261213-amethyst.zip
+```
+
+See [INSTALL.md](INSTALL.md). In-ROM OTA returns once a smaller payload (delta
+OTA) or a host without the 2 GiB limit is in place.
 
 ## How it works
 
@@ -30,19 +54,19 @@ https://beslintony.github.io/amethystos/ota/amethyst.json
 It is stored in this repository at [`docs/ota/amethyst.json`](ota/amethyst.json)
 and published by GitHub Pages from the `/docs` directory on `main`.
 
-The Updater JSON:
+The Updater JSON shape for a single-asset release:
 
 ```json
 [
   {
-    "datetime": 1797110400,
+    "datetime": 1797200778,
     "files": [
       {
-        "filename": "AmethystOS-0.1.0-20261213-amethyst.zip",
+        "filename": "AmethystOS-<version>-<date>-amethyst.zip",
         "ota_property_files": "payload_metadata.bin:...",
-        "sha256": "...",
-        "size": 2345678901,
-        "url": "https://github.com/beslintony/amethystos/releases/download/v2026.12.13/AmethystOS-0.1.0-20261213-amethyst.zip"
+        "sha256": "<64 hex characters>",
+        "size": 1234567890,
+        "url": "https://github.com/beslintony/amethystos/releases/download/v<version>/AmethystOS-<version>-<date>-amethyst.zip"
       }
     ],
     "type": "UNOFFICIAL",
@@ -51,9 +75,10 @@ The Updater JSON:
 ]
 ```
 
-`scripts/ota_json.py` builds this from the signed zip, including the
-`ota-property-files` value from `META-INF/com/android/metadata`.
-`scripts/release.sh` publishes the asset, writes the JSON, and pushes it.
+`scripts/ota_json.py` builds this from a signed zip, including the
+`ota-property-files` value from `META-INF/com/android/metadata`. Use it only
+when the zip is a single asset of at most 2 GiB; otherwise keep the feed empty
+and publish split parts.
 
 ## GitHub Pages setup (one time)
 
@@ -65,19 +90,16 @@ gh api repos/beslintony/amethystos/pages --jq .html_url
 
 If Pages is already enabled, use `PUT` instead of `POST`.
 
-## Verify an OTA
+## Verify the endpoint
 
 ```bash
 curl -fsSL https://beslintony.github.io/amethystos/ota/amethyst.json \
   | python3 -m json.tool
 ```
 
-On the device, open **Settings → System → System updates → Check for updates**.
-The first check after a release may take a few minutes while Pages deploys.
-
-To test the installer without waiting for a new build, bump
-`TARGET_UNOFFICIAL_BUILD_ID`, build, publish, and refresh on the device. The
-Updater requires a newer `datetime` than the installed build.
+With split-asset releases this prints `[]`. On a device, **Settings → System →
+System updates → Check for updates** should finish without an error and report
+that no update is available.
 
 ## Rollback
 
@@ -91,6 +113,6 @@ firmware below the anti-rollback value.
 | Symptom | Cause |
 |---|---|
 | "The update check failed" | Metadata URL is not HTTPS, returns a redirect, or Pages is not deployed. |
-| Update downloads but verification fails | The zip is truncated or the OTA signature does not match the installed build's key. |
-| No update shown | `type`/`version` mismatch, or the release `datetime` is not newer. |
+| No update shown | Expected while the feed is `[]` because releases exceed 2 GiB; sideload manually. |
+| Update downloads but verification fails | The zip is truncated, split parts were not reassembled, or the OTA signature does not match the installed build's key. |
 | Update installs but does not boot | Wrong firmware base or a key change without a data wipe. |

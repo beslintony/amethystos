@@ -37,43 +37,59 @@ sha256sum "$zip" "$product/recovery.img"
 ## 4. Test
 
 - [ ] Clean flash and [TESTING.md](TESTING.md) matrix pass.
-- [ ] OTA from the previous release installs and boots.
+- [ ] Sideloading the reassembled zip over the previous release boots and keeps data.
 - [ ] Recovery and firmware match the build.
 
 ## 5. Publish
 
 ```bash
-SECURITY_PATCH="$(adb shell getprop ro.build.version.security_patch)" \
-NOTES_FILE=docs/CHANGELOG.md \
-./scripts/release.sh "$zip" "v$(date -u +%Y.%m.%d)"
+AMETHYSTOS_VERSION=<version> NOTES_FILE=docs/CHANGELOG.md \
+  ./scripts/release.sh "$zip" "v<version>"
 ```
 
 `release.sh`:
 
-1. copies the zip to `dist/AmethystOS-<version>-<date>-amethyst.zip`
-2. creates/updates the GitHub release and uploads the asset
-3. writes `docs/ota/amethyst.json`
-4. commits and pushes the OTA metadata
+1. copies the zip to `dist/AmethystOS-<version>-<date>-amethyst.zip` and runs
+   `verify-build.sh`
+2. if the zip is **2 GiB or smaller**, uploads it as one asset and writes a
+   feed entry with `scripts/ota_json.py` so the in-ROM Updater can install it
+3. if it is larger (current GApps builds), splits it into `*.zip.part*`,
+   uploads the parts plus `recovery.img`, `vendor_boot.img` and
+   `SHA256SUMS.txt`, and writes `[]` to `docs/ota/amethyst.json` — the Updater
+   cannot reassemble parts, so a populated feed would advertise a download that
+   cannot be verified
+4. commits and pushes the feed change
 
-## 6. Verify the OTA endpoint
+For a single-asset release, install it from the Updater. For split assets,
+reassemble and sideload it as described in [INSTALL.md](INSTALL.md).
+
+## 6. Verify the endpoint
 
 ```bash
 curl -fsSL https://beslintony.github.io/amethystos/ota/amethyst.json \
   | python3 -m json.tool
 ```
 
-- [ ] JSON is a top-level array
-- [ ] `type` is `UNOFFICIAL`
-- [ ] `version` is `24.0`
+For split-asset releases:
+
+- [ ] Feed is a top-level array and prints `[]`
+- [ ] Pages serves it with a direct `200`
+- [ ] The landing page shows the new version and release link
+- [ ] **Settings → System → System updates → Check for updates** reports no update without an error
+
+For a single-asset release:
+
+- [ ] `type` is `UNOFFICIAL` and `version` is `24.0`
 - [ ] `sha256` and `size` match the artifact
 - [ ] `url` is HTTPS and the asset downloads
-
-On a device running the previous release:
-
-- [ ] **Settings → System → System updates → Check for updates** shows it
-- [ ] Download completes
-- [ ] Install and reboot succeed
+- [ ] The Updater shows the new build, downloads, installs and boots
 - [ ] Data and settings survive
+
+Manual path (always verify for split assets):
+
+- [ ] `cat` parts + `sha256sum -c SHA256SUMS.txt --ignore-missing` passes
+- [ ] Sideload in recovery completes without `EBUSY`
+- [ ] Recovery shows the real battery percentage and charging status
 
 ## 7. Announce
 

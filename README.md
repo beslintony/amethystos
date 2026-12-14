@@ -10,7 +10,7 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 - **Unpacked `AmethystParts` in Settings → System:** Performance & thermal profiles (`mi_thermald` + `libperfmgr`/ADPF), Per-App 60/120 Hz Refresh Rate, Display & Anti-flicker (DC dimming), Audio (Dolby Atmos / DAX3 + ViPER4Android FX guard), Privacy & USB lock, and Desk Mode
 - **Built-in MindTheGapps (`cinnamonbun`) + 7 core Google Material You apps** (pre-bundled with OTA survival via `backuptool_ab.sh`)
 - **Aperture open camera** with per-sensor/lens profiles and 4K30/60 video tuning
-- **Real ADSP battery & charging reporting in Recovery**, status-bar battery percentage inside the circle icon (including while charging), and signed `user` (`release-keys`) builds with GitHub Pages OTA metadata
+- **Real ADSP battery & charging reporting in Recovery**, status-bar battery percentage inside the circle icon (including while charging), and signed `user` (`release-keys`) builds with verified release artifacts and SHA-256 sums
 
 > **Unofficial.** This project is not affiliated with LineageOS, Xiaomi, or the
 > upstream device maintainers. Flashing custom firmware can brick your device.
@@ -27,16 +27,19 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 | Firmware base | HyperOS Global `OS3.0.307.0.WOPMIXM` |
 | GApps | Built-in MindTheGapps (`cinnamonbun`) + 7 Google Material You apps |
 | Build variant | `user`, signed with project release keys |
-| OTA | AmethystOS Updater + GitHub Pages metadata + GitHub Releases assets |
+| OTA | Manual sideload of split release zips; in-ROM Updater paused above 2 GiB |
 
 ## Download
 
-See [GitHub Releases](https://github.com/beslintony/amethystos/releases) for the latest signed builds (`AmethystOS-*.zip.part*` + `recovery.img` + `SHA256SUMS.txt`). Because builds with built-in GApps exceed GitHub's 2 GiB single-asset limit, reassemble split zips with:
+See [GitHub Releases](https://github.com/beslintony/amethystos/releases) for the latest signed builds (`AmethystOS-*.zip.part*` + `recovery.img` + `vendor_boot.img` + `SHA256SUMS.txt`). Because builds with built-in GApps exceed GitHub's 2 GiB single-asset limit, reassemble the split zip under its original name before sideloading:
 
 ```bash
-cat AmethystOS-*-amethyst.zip.part* > AmethystOS-amethyst.zip
+cat AmethystOS-0.6.2-20261213-amethyst.zip.part* \
+  > AmethystOS-0.6.2-20261213-amethyst.zip
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
+
+Automatic in-ROM OTA is paused while releases exceed that limit; see [docs/OTA.md](docs/OTA.md) and [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Repositories
 

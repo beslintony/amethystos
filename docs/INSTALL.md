@@ -9,7 +9,8 @@
 - Unlocked bootloader.
 - **Remove your Google account in HyperOS before wiping** (Settings → Accounts → remove Google account). Because AmethystOS is vanilla (no GApps), leaving Factory Reset Protection (FRP) active from HyperOS causes Android 17 to hide notifications, restrict Quick Settings, and block setting a lock screen PIN/fingerprint until FRP is cleared.
 - `adb` and `fastboot` from Android platform-tools.
-- The AmethystOS zip and the `recovery.img` from the **same build**.
+- The AmethystOS zip (or its `*.zip.part*` assets) and the `recovery.img` from
+  the **same build**.
 - A full stock fastboot package for your exact model, for recovery.
 
 ## 2. Back up
@@ -48,11 +49,20 @@ In recovery:
 1. Factory reset → **Format data / factory reset** (required when coming from
    stock, or when the signing keys changed).
 2. Apply update → **Apply from ADB**.
-3. Sideload:
+3. Reassemble and verify the release zip (it ships as split parts because it
+   exceeds GitHub's 2 GiB per-asset limit):
+
+```bash
+cat AmethystOS-0.6.2-20261213-amethyst.zip.part* \
+  > AmethystOS-0.6.2-20261213-amethyst.zip
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+4. Sideload:
 
 ```bash
 adb devices
-adb sideload AmethystOS-0.1.0-<date>-amethyst.zip
+adb sideload AmethystOS-0.6.2-20261213-amethyst.zip
 ```
 
 Do not reboot during the sideload. When it finishes, reboot to system.
@@ -76,9 +86,14 @@ Then run the test matrix in [TESTING.md](TESTING.md).
 
 ## 6. Updating
 
-With the same signing keys, the Updater can install a newer build over the old
-one, or you can sideload the new zip in recovery. A key change requires a data
-wipe. Never flash a zip and a recovery from different builds.
+With the same signing keys, sideload a newer build over the old one in
+recovery. A key change requires a data wipe. Never flash a zip and a recovery
+from different builds.
+
+Automatic in-ROM OTA is paused while releases exceed GitHub's 2 GiB per-asset
+limit; the Updater feed is intentionally empty, and **Check for updates**
+reports no update. Reassemble the split zip and sideload it as in step 4. See
+[OTA.md](OTA.md).
 
 ## 7. Restoring stock
 

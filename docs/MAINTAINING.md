@@ -10,7 +10,7 @@
 | `scripts/keys.sh` | Generate and link release keys |
 | `scripts/ota_json.py` | Build the Updater JSON from a signed zip |
 | `scripts/release.sh` | Publish a GitHub release and refresh the OTA JSON |
-| `docs/ota/amethyst.json` | Live OTA metadata (GitHub Pages) |
+| `docs/ota/amethyst.json` | Updater metadata (empty while releases exceed 2 GiB) |
 
 The device tree is a fork of
 [`Daxandere/android_device_xiaomi_amethyst`](https://github.com/Daxandere/android_device_xiaomi_amethyst)

@@ -11,7 +11,9 @@ each item pass/fail in the release notes.
 - [ ] `ro.build.tags` is `release-keys`.
 - [ ] `ro.build.type` is `user`.
 - [ ] `lineage.updater.uri` points at the project endpoint.
-- [ ] OTA check finds the previous release.
+- [ ] **Check for updates** returns the feed without an error (empty while releases exceed 2 GiB).
+- [ ] Reassembled zip passes `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+- [ ] Sideload from the previous release installs and boots.
 
 ## Camera
 

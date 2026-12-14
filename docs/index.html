@@ -88,6 +88,7 @@
     }
     .ota-box h2 { margin: 0 0 8px; font-size: 1.25rem; }
     .ota-meta { color: var(--muted); font-size: 0.92rem; }
+    .ota-meta a { color: var(--primary); text-decoration: none; }
     code {
       background: var(--surface-2);
       color: var(--amber);
@@ -109,6 +110,7 @@
         <strong>Xiaomi Redmi Note 14 Pro+ 5G</strong> (<code>amethyst</code>).
       </p>
       <div class="pills">
+        <span class="pill">Latest 0.6.2</span>
         <span class="pill">Android 17 · LineageOS 24</span>
         <span class="pill">Signed user release-keys</span>
         <span class="pill">Built-in GApps + Google Apps</span>
@@ -117,13 +119,27 @@
       <div class="actions">
         <a class="btn btn-primary" href="https://github.com/beslintony/amethystos/releases">Download Releases</a>
         <a class="btn btn-ghost" href="https://github.com/beslintony/amethystos">GitHub Repository</a>
-        <a class="btn btn-ghost" href="ota/amethyst.json">OTA Feed JSON</a>
+        <a class="btn btn-ghost" href="https://github.com/beslintony/amethystos/blob/main/docs/CHANGELOG.md">Changelog</a>
       </div>
     </header>
 
-    <section class="ota-box" id="ota-card">
-      <h2>Latest Signed OTA</h2>
-      <p class="ota-meta" id="ota-status">Checking <code>ota/amethyst.json</code>…</p>
+    <section class="ota-box" id="latest">
+      <h2>Latest Release — AmethystOS 0.6.2</h2>
+      <p class="ota-meta">
+        Signed <code>user</code> build · 2026-12-13 · Android 17 / LineageOS 24.0 base,
+        hardware-verified on the Redmi Note 14 Pro+ 5G.
+      </p>
+      <p class="ota-meta" style="margin-top:10px">
+        The signed OTA zip is larger than GitHub's 2&nbsp;GiB per-asset limit, so it ships as
+        three parts. Reassemble it, verify the SHA-256, then sideload from AmethystOS Recovery.
+        Automatic Updater OTA is paused while releases exceed that limit, so the
+        <a href="ota/amethyst.json">feed</a> is intentionally empty.
+      </p>
+      <div class="actions" style="justify-content:flex-start;margin-top:18px">
+        <a class="btn btn-primary" href="https://github.com/beslintony/amethystos/releases/tag/v0.6.2">Release notes &amp; downloads</a>
+        <a class="btn btn-ghost" href="https://github.com/beslintony/amethystos/blob/main/docs/INSTALL.md">Install guide</a>
+        <a class="btn btn-ghost" href="https://github.com/beslintony/amethystos/releases/download/v0.6.2/SHA256SUMS.txt">SHA-256 sums</a>
+      </div>
     </section>
 
     <section class="grid">
@@ -154,30 +170,12 @@
     </section>
 
     <footer>
-      Unofficial community ROM · Latest: <a href="https://github.com/beslintony/amethystos/releases/tag/v0.6.0">v0.6.0</a> ·
+      Unofficial community ROM · Latest: <a href="https://github.com/beslintony/amethystos/releases/tag/v0.6.2">v0.6.2</a> ·
       <a href="https://github.com/beslintony/amethystos/blob/main/docs/INSTALL.md">Install Guide</a> ·
+      <a href="https://github.com/beslintony/amethystos/blob/main/docs/CHANGELOG.md">Changelog</a> ·
       <a href="legal.html">Legal &amp; Privacy</a>
     </footer>
   </div>
 
-  <script>
-    fetch('ota/amethyst.json', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(list => {
-        const el = document.getElementById('ota-status');
-        if (!Array.isArray(list) || list.length === 0 || !list[0].files?.length) {
-          el.textContent = '0.1.0 Genesis build is currently compiling. Signed OTA zip will appear here on release.';
-          return;
-        }
-        const entry = list[0];
-        const f = entry.files[0];
-        const mb = (f.size / (1024 * 1024)).toFixed(1);
-        const dt = new Date(entry.datetime * 1000).toISOString().slice(0, 10);
-        el.innerHTML = `<strong>${f.filename}</strong> (${mb} MB · ${dt}) — <a style="color:#c9a7ff" href="${f.url}">Direct download</a><br>SHA-256: <code>${f.sha256}</code>`;
-      })
-      .catch(() => {
-        document.getElementById('ota-status').textContent = 'OTA feed available at ota/amethyst.json.';
-      });
-  </script>
 </body>
 </html>
