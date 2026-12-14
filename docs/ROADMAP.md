@@ -2,7 +2,21 @@
 
 ## Shipped
 
-### 0.6.2 — Recovery battery %, Power HAL/WALT, UDFPS (current)
+### 0.6.4 — Thermal RE fixes, recovery hardening, UI declutter (built 2026-12-14, pending flash verification)
+
+- Audited `mi_thermald` sconfig selection against the configurations
+  shipped for the Global SKU; fixed the sconfig mapping (pre-0.6.4 IDs
+  9/12/13/20 had no config files and silently fell back), restored
+  dolbyvision thermal blobs, stock-parity audio/SF props, and a
+  stock-style INTERACTION hint.
+  Notes: [audits/2026-12-14/THERMAL-REVERSE-ENGINEERING.md](audits/2026-12-14/THERMAL-REVERSE-ENGINEERING.md).
+- Recovery init waits time-bounded; backlight 200→140; ZRAM zstd default.
+
+### 0.6.3 — Dolby HW-DAP fix (Pregain spin)
+
+- Hardware DAP path matching HyperOS; live-verified Pregain thread 0% CPU.
+
+### 0.6.2 — Recovery battery %, Power HAL/WALT, UDFPS
 
 - Recovery reports the real ADSP fuel gauge (`battery` + `usb`) and supports
   race-free A/B sideload without `EBUSY`.

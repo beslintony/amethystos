@@ -21,7 +21,7 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 
 | Item | Value |
 |---|---|
-| Version | [0.6.2](https://github.com/beslintony/amethystos/releases) (2026-12-13) |
+| Version | [0.6.4](https://github.com/beslintony/amethystos/releases) (2026-12-14, built — pending on-device verification) |
 | Base | LineageOS 24.0 / Android 17 (`CP2A.260605.016`) |
 | Kernel | Prebuilt GKI 6.1 kit for Global 307 |
 | Firmware base | HyperOS Global `OS3.0.307.0.WOPMIXM` |
@@ -34,8 +34,8 @@ AmethystOS is a small, maintainable custom ROM for the **Xiaomi Redmi Note 14 Pr
 See [GitHub Releases](https://github.com/beslintony/amethystos/releases) for the latest signed builds (`AmethystOS-*.zip.part*` + `recovery.img` + `vendor_boot.img` + `SHA256SUMS.txt`). Because builds with built-in GApps exceed GitHub's 2 GiB single-asset limit, reassemble the split zip under its original name before sideloading:
 
 ```bash
-cat AmethystOS-0.6.2-20261213-amethyst.zip.part* \
-  > AmethystOS-0.6.2-20261213-amethyst.zip
+cat AmethystOS-0.6.4-20261214-amethyst.zip.part* \
+  > AmethystOS-0.6.4-20261214-amethyst.zip
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 

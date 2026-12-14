@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.6.4 (2026-12-14, built — pending on-device verification)
+
+Thermal compatibility release: audited `mi_thermald` sconfig selection
+against the configurations actually shipped for the Global SKU and fixed
+every place our defaults diverged. Details in
+[docs/audits/2026-12-14/THERMAL-REVERSE-ENGINEERING.md](audits/2026-12-14/THERMAL-REVERSE-ENGINEERING.md).
+
+- **Thermal sconfig mapping was mostly dead.** The IDs previously used for
+  Battery (20), Performance/Game (9), Camera (12) and Dialer (13) have no
+  matching configuration file on Global stock, so mi_thermald silently kept
+  the boot config. Remapped to IDs that ship: Battery profile →7 (class0),
+  Performance/Game →19 (mgame), Camera→15, Dialer→5, Video/YouTube→11.
+- **Restored missing blobs:** `thermal-{,gl-,demo-ind-,in-}dolbyvision.conf`
+  (sconfig 4) present in stock ODM but missed by extraction.
+- **Stock-parity props (Global 304):** `vendor.qc2audio.suspend.enabled=true`
+  (was false — audio codec never suspended), offload track/multiaac/gapless +
+  HAL output-suspend props, SF latch pair flipped to stock 0/1, GL
+  backpressure on, touch timer 400→200 ms.
+- **INTERACTION hint:** silver min-freq pin 1228800→787200 plus WALT adaptive
+  high/low pair on gold (1612800/1056000), mirroring stock perf2 silky-scroll
+  resources instead of a permanent silver floor while scrolling.
+- **Recovery hardening:** every init `wait` is now time-bounded (no boot hang
+  on a missing sysfs node); default backlight 200→140 for long sideloads.
+- **Memory:** ZRAM prefers zstd (guarded on kernel support, before disksize).
+- **AmethystParts UI cleanup:** shorter Settings → System summaries (EN/DE),
+  compact two-line Perf telemetry, per-app refresh picker disabled while its
+  toggle is off.
+
+## 0.6.3 (2026-12-14)
+
+Dolby Pregain spin fix (the 0.6.2 battery killer: 99.5% CPU in audioserver):
+
+- Switched DAP from software `libswdap.so` to stock hardware path
+  (`libhwdap.so` + `libshoebox.so`, spatializer → `libswspatializer.so`),
+  matching HyperOS exactly; v1's stock A16 Codec2 service crashed on
+  Android 17 (`SIGSEGV` tombstone) and was replaced by keeping the fork's
+  A17 C2 service with only the stock DAP runtime (v2, verified live:
+  Pregain thread 0.0% CPU, suspend delays ~10× better).
+- Restored stock `adsp_sleep_monitor.conf` (vendor 1/1, odm 0/0).
+
 ## 0.6.2 (2026-12-13)
 
 Hardware, recovery, power-HAL, and status-bar polish release:

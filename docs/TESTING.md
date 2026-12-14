@@ -3,6 +3,16 @@
 Run this on every release candidate, on a clean flash, before publishing. Mark
 each item pass/fail in the release notes.
 
+> **Evidence so far (2026-12-14):** 0.6.3 was live-audited (see
+> `docs/audits/2026-12-14/`): `post-flash-check.sh` PASS, 0 SELinux AVC
+> denials, 0 libperfmgr parse errors, fingerprint HAL healthy (0 deaths,
+> unlocks OK), Dolby Pregain thread 0.0% CPU, LMKD 0 kills, MGLRU on,
+> screen-off drain 0.55%/h (0.6.2 coulomb window). The checkboxes below
+> still need a deliberate pass per release candidate — in particular the
+> 0.6.4 thermal acceptance tests in
+> `docs/audits/2026-12-14/THERMAL-REVERSE-ENGINEERING.md` (video/browse/
+> music workloads + sconfig readback per scenario).
+
 ## Boot and identity
 
 - [ ] Recovery from the same build flashes and boots.

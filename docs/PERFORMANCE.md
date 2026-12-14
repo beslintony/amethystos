@@ -81,7 +81,8 @@ Performance profile only.
 - Keep the vendor zram size unless a measured workload improves.
 - Test swappiness and LMKD tunables separately; revert if cold-app launch or
   camera startup regresses.
-- Enable MGLRU only if the kernel supports it and paging tests improve.
+- MGLRU is already enabled by the prebuilt kernel (`lru_gen/enabled=0x3`
+  verified on device, 0.6.3); nothing to enable.
 
 ### Thermal
 
@@ -160,16 +161,21 @@ upstream `BluedMC-Amethyst` / `exp/qs-home-cool-gpu` commits, ranked by safety:
 |---|---|---|
 | **EROFS for read-only dynamic partitions** | Verify `erofs` in `/proc/filesystems` on 0.1 boot (`BoardConfig.mk` + `fstab.qcom` currently use `ext4`) | 30–40% smaller system/vendor images, smaller OTAs, faster cold app launch |
 | **Dexpreopt `speed` for core UI** | Verify `PRODUCT_DEXPREOPT_SPEED_APPS` for SystemUI / Trebuchet / Settings | Zero JIT warmup jank after boot/OTA |
-| **ZRAM algorithm (`zstd` vs `lz4`)** | Check `/sys/block/zram0/comp_algorithm` on hardware (`init.kernel.post_boot-memory.sh` currently caps at 6144 MB) | Better compression ratio if CPU cost stays flat |
+| **ZRAM algorithm (`zstd` vs `lz4`)** | Shipped in 0.6.4: guarded `echo zstd` before disksize in `init.kernel.post_boot-memory.sh`. Verify ratio vs 2.8x lzo-rle baseline on device | Better compression ratio if CPU cost stays flat |
 | **Codec2 store & HWC3 `PresentOrValidate` patch** | `c5b8f80` (`extract-files.py`) | Smoother video decode and HWC3 frame pacing |
 | **PSI-based LMKD (`ro.lmk.*`)** | Currently unset in device/Lineage props; tune `use_psi=true`, `use_minfree_levels=false`, and thrashing/stall limits for 8/12 GB RAM + 6 GB ZRAM | Keeps more background apps alive without UI jank |
 | **Display idle drop timer (`debug.sf.set_idle_timer_ms`)** | `props/odm.prop` currently sets `1100` ms; benchmark `800` ms with `use_content_detection_for_refresh_rate=true` | Faster 120→60 Hz drop while reading; lower AMOLED power |
-| **SurfaceFlinger latch pacing** | `props/vendor.prop` currently sets `latch_unsignaled=1`, `auto_latch_unsignaled=0`; compare against `latch_unsignaled=0`, `auto_latch_unsignaled=1` | Cleaner 120 Hz frame pacing under load |
+| **SurfaceFlinger latch pacing** | Resolved by stock parity in 0.6.4: Global 304 `vendor_a/build.prop` ships `latch_unsignaled=0`, `auto_latch_unsignaled=1` (we had the inverse). Re-measure gfxinfo p50 after flash | Cleaner 120 Hz frame pacing under load |
 | **INTERACTION GPU floor (688 vs 763 MHz)** | `0770c0b` / `51509f7` (`exp/qs-home-cool-gpu`) | Smoother 120 Hz scroll vs battery cost — only adopt if jank drops without hurting drain |
 
-## OSS kernel evaluation (0.3)
+## OSS kernel evaluation (0.3) — closed as blocked upstream (2026-12-14)
 
-The current build uses the prebuilt GKI 6.1 kit, which is the stable choice.
+Researched in `docs/audits/2026-12-14/RESEARCH-ADDENDUM.md`: every ROM ships
+the prebuilt stock 6.1.138 kernel; the OSS tree's boot is unresolved upstream
+(BluedMC: 2 CRC mismatches, 107 stock modules without providers, missing
+`metis/mist` for `sched-walt.ko`). Revisit only if/when a source kernel boots
+everywhere. The current build uses the prebuilt GKI 6.1 kit, which is the
+stable choice.
 An OSS kernel tree exists (`android_kernel_xiaomi_sm7635`) and is used by the
 Evolution X builds. Evaluate it only as a separate build:
 

@@ -70,8 +70,23 @@ if [ -d "$REC_ROOT" ]; then
     if grep -q 'firmware_mnt.*bind' "$REC_ROOT/init.recovery.qcom.rc"; then
         echo "ERROR: forbidden firmware_mnt bind-mount in init.recovery.qcom.rc (breaks sideload unmount)" >&2; exit 1
     fi
-    echo "recovery root OK (init.recovery.qcom.rc, pd-mapper, firmware_mnt, no bind-mount)"
+    # Every recovery init wait must be time-bounded so boot can never hang.
+    if grep -E '^[[:space:]]*wait[[:space:]]+[^[:space:]]+[[:space:]]*$' "$REC_ROOT/init.recovery.qcom.rc" >/dev/null; then
+        echo "ERROR: unbounded wait in init.recovery.qcom.rc (recovery boot hang risk)" >&2; exit 1
+    fi
+    echo "recovery root OK (init.recovery.qcom.rc, pd-mapper, firmware_mnt, no bind-mount, bounded waits)"
 fi
+
+echo
+echo "== Thermal config checks"
+# sconfig IDs used by AmethystParts / init.amethystos.rc must have a shipped
+# Global config file, otherwise mi_thermald silently keeps the boot config.
+for cfg in thermal-gl-normal.conf thermal-gl-phone.conf thermal-gl-class0.conf \
+           thermal-gl-video.conf thermal-gl-camera.conf thermal-gl-mgame.conf \
+           thermal-gl-dolbyvision.conf; do
+    [ -f "$OUT/odm/etc/$cfg" ] || { echo "ERROR: /odm/etc/$cfg missing (sconfig fallback risk)" >&2; exit 1; }
+done
+echo "thermal configs OK (normal/phone/class0/video/camera/mgame/dolbyvision)"
 
 echo
 echo "OK: $ZIP"
