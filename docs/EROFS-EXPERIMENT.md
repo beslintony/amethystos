@@ -1,0 +1,60 @@
+# EROFS experiment (branch `exp/erofs`, 2026-12-14)
+
+Isolated experiment: build all dynamic partitions (system, product,
+system_ext, vendor, odm, vendor_dlkm, system_dlkm) as **EROFS** instead
+of ext4, mirroring stock HyperOS. Motivation: smaller read-only images
+(faster partition writes when flashing) and faster cold launches.
+
+Measured caveat: the full OTA zip came out **larger** with EROFS
+(2.7 GB vs 2.4 GB ext4) — ext4 sparse/zero-heavy data compresses better
+in the payload layer, while EROFS is already compressed internally.
+So EROFS does not shrink OTA transfer size here; its wins are flash
+write volume and read/launch speed. Delta OTAs remain the transfer
+optimization either way.
+
+Status: **host-verified, NOT flash-verified.** Do not merge to
+`amethystos/parts` until the on-device checklist below passes. The
+shipping 0.6.4 ext4 artifacts are unaffected.
+
+## Changes (device tree branch `exp/erofs`)
+
+- `BoardConfig.mk`: `BOARD_*IMAGE_FILE_SYSTEM_TYPE := erofs` for all
+  seven dynamic partitions.
+- `rootdir/etc/fstab.qcom`: those partitions `erofs ro` (stock flags;
+  no `barrier/discard`), `first_stage_mount` ordering unchanged —
+  this ordering was the 0.3.1 lesson (ext4 attempt reverted).
+- Kernel: prebuilt GKI already has `CONFIG_EROFS_FS=y` (verified in
+  `/proc/filesystems` on 0.6.2; same kernel here). AVB hashtree
+  configuration unchanged.
+
+## Host verification (done)
+
+- `dump.erofs` superblock magic valid for vendor/odm/vendor_dlkm/
+  system_dlkm raw images; system/product/system_ext are sparse-wrapped
+  by the build — unsparsed with `simg2img` and magic verified EROFS.
+- Sparse sizes vs ext4 (0.6.3 target-files): system 631M vs 962M,
+  product 949M vs 1523M, system_ext 326M vs 600M, vendor 593M vs
+  1016M, odm 1.2G vs 1860M — roughly 35–45% smaller.
+
+## On-device test checklist (required before merge)
+
+1. Back up everything (including persist). Flash the experiment zip
+   from the ext4 0.6.4 recovery (`adb sideload`) — do **not** use the
+   delta OTA for this conversion test.
+2. First boot completes; `mount | grep erofs` shows all seven
+   partitions; `cat /proc/filesystems` lists erofs.
+3. `post-flash-check.sh`, fingerprint, camera, Dolby, Wi-Fi, GPS,
+   telephony spot-checks pass.
+4. Reboot twice; settings/data persist. Sideload the **ext4** 0.6.4
+   zip back (rollback path) and confirm it boots cleanly.
+5. Compare cold-boot app-launch timing and flash duration vs ext4.
+
+## Rollback
+
+Reflash the ext4 0.6.4 zip from `releases/0.6.4/` (full zip, not the
+delta) in recovery. Data partition is f2fs and untouched by either
+filesystem choice; no format needed unless first boot fails
+repeatedly, in which case format data from recovery first.
+
+Artifacts: `~/android/amethyst/releases/0.6.4-erofs-exp/` (separate
+from the shipping 0.6.4 set; no OTA feed entry points at these).
