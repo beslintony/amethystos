@@ -2,6 +2,12 @@
 
 ## 0.6.4 (2026-12-14, built — pending on-device verification)
 
+> **EROFS amendment (same day):** after on-device proof (exp2 boots,
+> exp3 installs+boots with postinstall fixed via `patches/0009`),
+> EROFS was merged to shipping and the 0.6.4 artifacts below were
+> rebuilt as EROFS. See `docs/EROFS-EXPERIMENT.md`. The delta OTA
+> converts ext4 0.6.3 → EROFS 0.6.4 directly.
+
 Thermal compatibility release: audited `mi_thermald` sconfig selection
 against the configurations actually shipped for the Global SKU and fixed
 every place our defaults diverged. Details in

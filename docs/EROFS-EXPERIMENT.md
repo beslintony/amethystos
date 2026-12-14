@@ -1,9 +1,17 @@
-# EROFS experiment (branch `exp/erofs`, 2026-12-14)
+# EROFS dynamic partitions — MERGED to shipping (2026-12-14)
 
-Isolated experiment: build all dynamic partitions (system, product,
-system_ext, vendor, odm, vendor_dlkm, system_dlkm) as **EROFS** instead
-of ext4, mirroring stock HyperOS. Motivation: smaller read-only images
-(faster partition writes when flashing) and faster cold launches.
+All dynamic partitions (system, product, system_ext, vendor, odm,
+vendor_dlkm, system_dlkm) are EROFS instead of ext4, mirroring stock
+HyperOS. Motivation: smaller read-only images (faster partition
+writes when flashing) and faster cold launches.
+
+**Merge verdict (2026-12-14): merged `exp/erofs` → `amethystos/parts`
+after on-device proof** — exp2 booted EROFS with postinstall disabled;
+exp3 with postinstall re-enabled installs and boots cleanly thanks to
+the update_engine mount-options fix (`patches/0009`). Rollback to
+ext4 via full-zip sideload also verified on hardware. The shipping
+0.6.4 release artifacts were rebuilt as EROFS (ext4 target-files kept
+as `*-ext4.zip` alongside for delta generation).
 
 Measured caveat: the full OTA zip came out **larger** with EROFS
 (2.7 GB vs 2.4 GB ext4) — ext4 sparse/zero-heavy data compresses better
@@ -12,9 +20,8 @@ So EROFS does not shrink OTA transfer size here; its wins are flash
 write volume and read/launch speed. Delta OTAs remain the transfer
 optimization either way.
 
-Status: **host-verified, NOT flash-verified.** Do not merge to
-`amethystos/parts` until the on-device checklist below passes. The
-shipping 0.6.4 ext4 artifacts are unaffected.
+Status: **flash-verified and merged** (see findings below). The
+checklist section is kept as the record of what was tested.
 
 ## Changes (device tree branch `exp/erofs`)
 
