@@ -61,7 +61,7 @@ index 44c7261f..d09ffcff 100644
      std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
      if (android::base::StartsWith(slot, "_")) slot.erase(0, 1);
 diff --git a/recovery_main.cpp b/recovery_main.cpp
-index 3dc4c400..b6f148e5 100644
+index 3dc4c400..d5882f86 100644
 --- a/recovery_main.cpp
 +++ b/recovery_main.cpp
 @@ -69,13 +69,9 @@ static constexpr const char* LOCALE_FILE = "/cache/recovery/last_locale";
@@ -92,7 +92,7 @@ index 3dc4c400..b6f148e5 100644
  
    if (get_build_type() == "user") {
      device->RemoveMenuItemForAction(Device::WIPE_SYSTEM);
-@@ -525,18 +519,23 @@ int main(int argc, char** argv) {
+@@ -525,8 +519,16 @@ int main(int argc, char** argv) {
    listener_thread.detach();
  
    // Set up adb_keys and enable root before starting ADB.
@@ -103,11 +103,14 @@ index 3dc4c400..b6f148e5 100644
 +  // only reachable with physical USB access, same as OrangeFox/TWRP.
 +  if (!fastboot) {
      copy_userdata_files();
-     android::base::SetProperty("service.adb.root", "1");
++    // Set the secure flag BEFORE service.adb.root: that property makes
++    // init restart adbd, and adbd snapshots auth_required at startup.
++    // (init.recovery.qcom.rc also sets it at `on init` as the primary.)
 +    android::base::SetProperty("ro.adb.secure.recovery", "0");
+     android::base::SetProperty("service.adb.root", "1");
    }
  
-   device->InitDevice();
+@@ -534,9 +536,9 @@ int main(int argc, char** argv) {
  
    Device::BuiltinAction next_recovery_action = Device::NO_ACTION;
    while (true) {

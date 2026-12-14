@@ -23,6 +23,15 @@
 # - --sideload triggers recovery sideload mode over ADB (no menu taps):
 #   recovery adbd is always on in AmethystOS recovery.
 #
+# IMPORTANT (observed on hardware): recovery rejects packages whose
+# timestamp is older than the recovery ramdisk's own build timestamp
+# ("considered a downgrade", error 28/63-era checks). A separately
+# built recoveryimage is ALWAYS newer than the last bacon zip, so
+# flash the recovery from the SAME build as the zip (the default
+# $OUT/recovery.img from the same bacon run) before sideloading or
+# delta updates. Targeted recovery builds are for recovery-only
+# flashes (--recovery-only), not for pairing with older zips.
+#
 # This script never formats data. Read docs/INSTALL.md first and back up.
 set -euo pipefail
 
@@ -157,8 +166,19 @@ for _ in $(seq 1 15); do
     sleep 1
 done
 "$FASTBOOT" devices
-PRODUCT="$("$FASTBOOT" getvar product 2>&1 | awk 'NR==1{print $2}')"
-SLOT="$("$FASTBOOT" getvar current-slot 2>&1 | awk 'NR==1{print $2}')"
+# getvar can race the fastboot client's "waiting for <serial>" line on
+# stderr; retry until a value-shaped answer comes back.
+getvar_retry() {
+    local var="$1" val="" tries=0
+    while [ $tries -lt 10 ]; do
+        val="$("$FASTBOOT" getvar "$var" 2>&1 | sed -n "s/.*${var}: //p" | head -1 | tr -d '\r')"
+        [ -n "$val" ] && [ "$val" != "waiting" ] && break
+        tries=$((tries + 1)); sleep 1
+    done
+    echo "$val"
+}
+PRODUCT="$(getvar_retry product)"
+SLOT="$(getvar_retry current-slot)"
 [ "$PRODUCT" = "amethyst" ] || { echo "ERROR: product is '$PRODUCT', expected amethyst" >&2; exit 1; }
 [ "$SLOT" = "a" ] || [ "$SLOT" = "b" ] || { echo "ERROR: unexpected slot '$SLOT'" >&2; exit 1; }
 

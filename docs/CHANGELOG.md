@@ -32,11 +32,14 @@ every place our defaults diverged. Details in
   **Show device info** (build/version/fingerprint, slot, verified-boot and
   vbmeta state). Recorded as `patches/0006-bootable-recovery.patch`.
 - **Recovery ADB always on:** adbd now starts unconditionally in recovery
-  (root shell, `ro.adb.secure.recovery=0`, adb_keys copied from /data) on
-  user builds too — host tooling/agents can `adb shell` in recovery at any
-  time instead of only during sideload. Tradeoff: anyone with USB access in
-  recovery gets a root shell (same as OrangeFox/TWRP); recovery already
-  requires physical access.
+  with `ro.adb.secure.recovery=0` (set at init time) on user builds too —
+  host tooling/agents get an `adb shell` (shell user) in recovery at any
+  time instead of only during sideload. A root shell was attempted
+  (adbd privilege-drop patch + sepolicy carve-outs) but adbd dies on the
+  su transition under user policy — observed on hardware and parked; see
+  the revert commit in the device tree. Tradeoff of the shipped state:
+  anyone with USB access in recovery gets a shell (recovery already
+  requires physical access).
 - **AmethystParts additions:** Hardware page gains a battery cycle-count row
   and a Power section with Reboot to recovery / Reboot to bootloader.
 - **OTA:** signed 0.6.3→0.6.4 delta (~20 MB) and a populated
