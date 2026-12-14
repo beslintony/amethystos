@@ -18,6 +18,7 @@ declare -a MAP=(
     "packages/apps/Updater|0003-packages-apps-Updater.patch"
     "packages/apps/LineageParts|0004-packages-apps-LineageParts.patch"
     "vendor/lineage|0005-vendor-lineage.patch"
+    "bootable/recovery|0006-bootable-recovery.patch"
 )
 
 for entry in "${MAP[@]}"; do

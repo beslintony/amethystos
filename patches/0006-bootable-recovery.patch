@@ -1,0 +1,86 @@
+diff --git a/recovery.cpp b/recovery.cpp
+index 44c7261f..d09ffcff 100644
+--- a/recovery.cpp
++++ b/recovery.cpp
+@@ -648,6 +648,32 @@ change_menu:
+         choose_recovery_file(device);
+         break;
+ 
++      case Device::SHOW_DEVICE_INFO: {
++        // AmethystOS: read-only device/build metadata screen (Advanced menu).
++        ui->Print("\nDevice info\n");
++        ui->Print("AmethystOS version: %s\n",
++                  android::base::GetProperty("ro.amethystos.version", "(unknown)").c_str());
++        ui->Print("Lineage version: %s\n",
++                  android::base::GetProperty("ro.lineage.version", "(unknown)").c_str());
++        ui->Print("Build date: %s\n",
++                  android::base::GetProperty("ro.build.date", "(unknown)").c_str());
++        ui->Print("Build type/tags: %s/%s\n",
++                  android::base::GetProperty("ro.build.type", "(unknown)").c_str(),
++                  android::base::GetProperty("ro.build.tags", "(unknown)").c_str());
++        ui->Print("Fingerprint: %s\n",
++                  android::base::GetProperty("ro.build.fingerprint", "(unknown)").c_str());
++        ui->Print("Device: %s (%s)\n",
++                  android::base::GetProperty("ro.product.model", "(unknown)").c_str(),
++                  android::base::GetProperty("ro.product.device", "(unknown)").c_str());
++        ui->Print("Active slot: %s\n",
++                  android::base::GetProperty("ro.boot.slot_suffix", "(unknown)").c_str());
++        ui->Print("Verified boot: %s / vbmeta device state: %s\n",
++                  android::base::GetProperty("ro.boot.verifiedbootstate", "(unknown)").c_str(),
++                  android::base::GetProperty("ro.boot.vbmeta.device_state", "(unknown)").c_str());
++        ui->ShowText(true);
++        break;
++      }
++
+       case Device::ENABLE_ADB:
+         android::base::SetProperty("ro.adb.secure.recovery", "0");
+         android::base::SetProperty("ctl.restart", "adbd");
+@@ -891,11 +917,21 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+   std::regex_search(ver, ver_date_match, std::regex("-(\\d{8}(_\\d{6})?)-"));
+   std::string ver_date = ver_date_match.str(1);  // Empty if no match.
+ 
++  // AmethystOS: show the ROM version/device metadata in the header. Falls
++  // back to the LineageOS version on builds without ro.amethystos.version.
++  std::string amethyst_version = android::base::GetProperty("ro.amethystos.version", "");
++  std::string display_version =
++      amethyst_version.empty()
++          ? "Version " + android::base::GetProperty("ro.lineage.build.version", "(unknown)")
++          : "AmethystOS " + amethyst_version;
+   std::vector<std::string> title_lines = {
+-    "Version " + android::base::GetProperty("ro.lineage.build.version", "(unknown)") +
+-        " (" + ver_date + ")",
++    display_version + " (" + ver_date + ")",
+   };
+-  title_lines.push_back("Product name - " + android::base::GetProperty("ro.product.device", ""));
++  std::string product_model = android::base::GetProperty("ro.product.model", "");
++  std::string product_device = android::base::GetProperty("ro.product.device", "");
++  title_lines.push_back(product_model.empty()
++                            ? "Product name - " + product_device
++                            : "Product - " + product_model + " (" + product_device + ")");
+   if (android::base::GetBoolProperty("ro.build.ab_update", false)) {
+     std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
+     if (android::base::StartsWith(slot, "_")) slot.erase(0, 1);
+diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
+index db357d72..941c6c9a 100644
+--- a/recovery_ui/device.cpp
++++ b/recovery_ui/device.cpp
+@@ -44,6 +44,7 @@ static std::vector<menu_action_t> g_advanced_actions{
+   { "Reboot to recovery", Device::REBOOT_RECOVERY },
+   { "Mount/unmount system", Device::MOUNT_SYSTEM },
+   { "View recovery logs", Device::VIEW_RECOVERY_LOGS },
++  { "Show device info", Device::SHOW_DEVICE_INFO },
+   { "Enable ADB", Device::ENABLE_ADB },
+   { "Run graphics test", Device::RUN_GRAPHICS_TEST },
+   { "Run locale test", Device::RUN_LOCALE_TEST },
+diff --git a/recovery_ui/include/recovery_ui/device.h b/recovery_ui/include/recovery_ui/device.h
+index d33bda2d..aa5a9c62 100644
+--- a/recovery_ui/include/recovery_ui/device.h
++++ b/recovery_ui/include/recovery_ui/device.h
+@@ -71,6 +71,7 @@ class Device {
+     REBOOT_RESCUE = 19,
+     REBOOT_FROM_FASTBOOT = 20,
+     SHUTDOWN_FROM_FASTBOOT = 21,
++    SHOW_DEVICE_INFO = 22,
+     WIPE_SYSTEM = 100,
+     ENABLE_ADB = 101,
+     MENU_BASE = 200,
