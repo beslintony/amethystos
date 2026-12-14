@@ -60,6 +60,66 @@ index 44c7261f..d09ffcff 100644
    if (android::base::GetBoolProperty("ro.build.ab_update", false)) {
      std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
      if (android::base::StartsWith(slot, "_")) slot.erase(0, 1);
+diff --git a/recovery_main.cpp b/recovery_main.cpp
+index 3dc4c400..b6f148e5 100644
+--- a/recovery_main.cpp
++++ b/recovery_main.cpp
+@@ -69,13 +69,9 @@ static constexpr const char* LOCALE_FILE = "/cache/recovery/last_locale";
+ 
+ static RecoveryUI* ui = nullptr;
+ 
+-static bool IsRoDebuggable() {
+-  return android::base::GetBoolProperty("ro.debuggable", false);
+-}
+-
+-static bool IsDeviceUnlocked() {
+-  return "orange" == android::base::GetProperty("ro.boot.verifiedbootstate", "");
+-}
++// AmethystOS: IsRoDebuggable()/IsDeviceUnlocked() removed; recovery now
++// always starts adbd (see usb_config below) so host tooling/agents can
++// reach `adb shell` in recovery on user builds too.
+ 
+ std::string get_build_type() {
+   return android::base::GetProperty("ro.build.type", "");
+@@ -497,9 +493,7 @@ int main(int argc, char** argv) {
+     device->RemoveMenuItemForAction(Device::ENTER_RESCUE);
+   }
+ 
+-  if (get_build_type() != "userdebug") {
+-    device->RemoveMenuItemForAction(Device::ENABLE_ADB);
+-  }
++  // AmethystOS: keep the Enable ADB menu item on user builds too.
+ 
+   if (get_build_type() == "user") {
+     device->RemoveMenuItemForAction(Device::WIPE_SYSTEM);
+@@ -525,18 +519,23 @@ int main(int argc, char** argv) {
+   listener_thread.detach();
+ 
+   // Set up adb_keys and enable root before starting ADB.
+-  if (get_build_type() != "user" && !fastboot) {
++  // AmethystOS: also on user builds, and mark recovery adbd as
++  // unauthenticated (ro.adb.secure.recovery=0) so host tooling/agents
++  // get a root shell without an authorization handshake. Recovery is
++  // only reachable with physical USB access, same as OrangeFox/TWRP.
++  if (!fastboot) {
+     copy_userdata_files();
+     android::base::SetProperty("service.adb.root", "1");
++    android::base::SetProperty("ro.adb.secure.recovery", "0");
+   }
+ 
+   device->InitDevice();
+ 
+   Device::BuiltinAction next_recovery_action = Device::NO_ACTION;
+   while (true) {
+-    // We start adbd in recovery for the device with userdebug build or a unlocked bootloader.
+-    std::string usb_config =
+-        fastboot ? "fastboot" : IsRoDebuggable() || IsDeviceUnlocked() ? "adb" : "none";
++    // AmethystOS: always start adbd in recovery (fastboot mode excluded)
++    // so agents/host tooling can use `adb shell` at any time.
++    std::string usb_config = fastboot ? "fastboot" : "adb";
+     std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
+     if (fastboot) {
+       device->PreFastboot();
 diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
 index db357d72..941c6c9a 100644
 --- a/recovery_ui/device.cpp
