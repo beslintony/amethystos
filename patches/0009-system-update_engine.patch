@@ -1,0 +1,23 @@
+diff --git a/common/utils.cc b/common/utils.cc
+index d859618f..906e4aa5 100644
+--- a/common/utils.cc
++++ b/common/utils.cc
+@@ -715,11 +715,17 @@ bool MountFilesystem(const string& device,
+     fstypes = {type.c_str()};
+   }
+   for (const char* fstype : fstypes) {
++    // AmethystOS: EROFS rejects the SELinux context=/defcontext= mount
++    // options used for postinstall (mount fails EINVAL, observed on
++    // hardware and reported upstream for erofs devices). Mount erofs
++    // bare and let its xattr labels apply.
++    const std::string mount_options =
++        std::string(fstype) == "erofs" ? "" : fs_mount_options;
+     int rc = mount(device.c_str(),
+                    mountpoint.c_str(),
+                    fstype,
+                    mountflags,
+-                   fs_mount_options.c_str());
++                   mount_options.c_str());
+     if (rc == 0)
+       return true;
+ 
