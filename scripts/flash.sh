@@ -6,6 +6,10 @@
 #   ./scripts/flash.sh [zip] [recovery.img] [--yes] [--sideload]
 #   ./scripts/flash.sh --recovery-only [recovery.img] [--yes]
 #   ./scripts/flash.sh --delta <delta.zip> [recovery.img] [--yes] [--sideload]
+#   ./scripts/flash.sh --fastboot-update [zip] [--yes]
+#       Full-zip flash via fastbootd (`fastboot update`): skips recovery
+#       entirely; the payload's recovery partition is flashed too. Needs
+#       the full zip (incremental deltas cannot be applied by fastboot).
 #
 # Speed/verification notes:
 # - The zip/delta SHA-256 is verified before flashing starts (against a
@@ -30,12 +34,14 @@ DELTA=""
 ASSUME_YES=0
 SIDELOAD=0
 RECOVERY_ONLY=0
+FASTBOOT_UPDATE=0
 
 for arg in "$@"; do
     case "$arg" in
         --yes|-y) ASSUME_YES=1 ;;
         --sideload) SIDELOAD=1 ;;
         --recovery-only) RECOVERY_ONLY=1 ;;
+        --fastboot-update) FASTBOOT_UPDATE=1 ;;
         --delta) DELTA="__NEXT__" ;;
         *.zip) [ "$DELTA" = "__NEXT__" ] && DELTA="$arg" || ZIP="$arg" ;;
         *.img) RECOVERY="$arg" ;;
@@ -43,6 +49,10 @@ for arg in "$@"; do
     esac
 done
 [ "$DELTA" != "__NEXT__" ] || { echo "--delta needs a zip path" >&2; exit 1; }
+if [ "$FASTBOOT_UPDATE" -eq 1 ]; then
+    [ "$RECOVERY_ONLY" -eq 0 ] && [ "$SIDELOAD" -eq 0 ] && [ -z "$DELTA" ] \
+        || { echo "--fastboot-update cannot combine with --recovery-only/--sideload/--delta" >&2; exit 1; }
+fi
 
 RECOVERY="${RECOVERY:-$OUT/recovery.img}"
 [ -f "$RECOVERY" ] || { echo "recovery not found: $RECOVERY" >&2; exit 1; }
@@ -90,7 +100,7 @@ VERIFY_RECOVERY_PID=$!
 
 # --- Inspect the currently booted system (for auto-delta selection) ---
 DEVICE_INCREMENTAL=""
-if [ "$RECOVERY_ONLY" -eq 0 ] && [ -z "$DELTA" ]; then
+if [ "$RECOVERY_ONLY" -eq 0 ] && [ "$FASTBOOT_UPDATE" -eq 0 ] && [ -z "$DELTA" ]; then
     DEVICE_INCREMENTAL="$("$ADB" shell getprop ro.build.version.incremental 2>/dev/null | tr -d '\r' || true)"
 fi
 
@@ -110,13 +120,15 @@ pick_delta() {
 }
 
 USE_DELTA=""
-if [ "$RECOVERY_ONLY" -eq 0 ]; then
+if [ "$RECOVERY_ONLY" -eq 0 ] && [ "$FASTBOOT_UPDATE" -eq 0 ]; then
     USE_DELTA="$(pick_delta)"
 fi
 
 echo "This will flash the recovery and reboot into it."
 echo "It will NOT format data automatically."
-if [ "$RECOVERY_ONLY" -eq 1 ]; then
+if [ "$FASTBOOT_UPDATE" -eq 1 ]; then
+    echo "Mode:     fastboot update (full zip via fastbootd)"
+elif [ "$RECOVERY_ONLY" -eq 1 ]; then
     echo "Mode:     recovery image only"
 else
     echo "Zip:      $ZIP"
@@ -149,6 +161,17 @@ PRODUCT="$("$FASTBOOT" getvar product 2>&1 | awk 'NR==1{print $2}')"
 SLOT="$("$FASTBOOT" getvar current-slot 2>&1 | awk 'NR==1{print $2}')"
 [ "$PRODUCT" = "amethyst" ] || { echo "ERROR: product is '$PRODUCT', expected amethyst" >&2; exit 1; }
 [ "$SLOT" = "a" ] || [ "$SLOT" = "b" ] || { echo "ERROR: unexpected slot '$SLOT'" >&2; exit 1; }
+
+if [ "$FASTBOOT_UPDATE" -eq 1 ]; then
+    # Hash verification must pass before fastboot streams the payload.
+    wait "$VERIFY_PID" || { echo "ERROR: zip verification failed" >&2; exit 1; }
+    wait "$VERIFY_RECOVERY_PID" || { echo "ERROR: recovery verification failed" >&2; exit 1; }
+    echo "Flashing via fastboot update (device handles fastbootd internally)..."
+    "$FASTBOOT" update "$ZIP"
+    "$FASTBOOT" reboot
+    echo "Done. First boot after a full update can take a few minutes."
+    exit 0
+fi
 
 "$FASTBOOT" flash "recovery_${SLOT}" "$RECOVERY"
 "$FASTBOOT" reboot recovery
