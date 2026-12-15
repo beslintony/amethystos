@@ -1993,7 +1993,7 @@ index 1ed0a4ef..6875efd4 100644
    enum class ScreensaverState {
      DISABLED,
 diff --git a/recovery_ui/screen_ui.cpp b/recovery_ui/screen_ui.cpp
-index 0dcc4c6d..5bb3e7e8 100644
+index 0dcc4c6d..be9991ba 100644
 --- a/recovery_ui/screen_ui.cpp
 +++ b/recovery_ui/screen_ui.cpp
 @@ -30,7 +30,10 @@
@@ -2601,7 +2601,10 @@ index 0dcc4c6d..5bb3e7e8 100644
 -    DrawFill(progress_x, progress_y, width, height);
 +  gr_color(0, 0, 0, 255);
 +  gr_fill(progress_x, progress_y, progress_x + width, progress_y + height);
-+
+ 
+-    if (progressBarType == DETERMINATE) {
+-      float p = progressScopeStart + progress * progressScopeSize;
+-      int pos = static_cast<int>(p * width);
 +  if (fastbootd_logo_enabled_) {
 +    gr_color(0x2b, 0x14, 0x00, 255);
 +  } else {
@@ -2609,15 +2612,12 @@ index 0dcc4c6d..5bb3e7e8 100644
 +  }
 +  gr_fill(progress_x, progress_y, progress_x + width, progress_y + height);
  
--    if (progressBarType == DETERMINATE) {
--      float p = progressScopeStart + progress * progressScopeSize;
--      int pos = static_cast<int>(p * width);
 +  if (fastbootd_logo_enabled_) {
 +    gr_color(0xe6, 0x51, 0x00, 255);
 +  } else {
 +    gr_color(0x6d, 0x3b, 0xd1, 255);
 +  }
- 
++
 +  if (progressBarType == DETERMINATE) {
 +    float p = progressScopeStart + progress * progressScopeSize;
 +    int pos = static_cast<int>(p * width);
@@ -2752,7 +2752,7 @@ index 0dcc4c6d..5bb3e7e8 100644
    draw_battery_capacity_locked();
 +  // AmethystOS: progress must be visible in text mode too (verify/install
 +  // run with text shown; previously the bar only rendered in graphics mode).
-+  if (progressBarType != EMPTY) {
++  if (progressBarType != EMPTY && !modern_layout_) {
 +    DrawProgressBarLocked();
 +  }
  }
@@ -2815,16 +2815,39 @@ index 0dcc4c6d..5bb3e7e8 100644
      y += menu_->DrawItems(x, y, ScreenWidth(), IsLongPress());
      if (!help_message.empty()) {
        y -= MenuItemSpacing();
-@@ -876,6 +1448,8 @@ void ScreenRecoveryUI::draw_menu_and_text_buffer_locked(
+@@ -876,6 +1448,31 @@ void ScreenRecoveryUI::draw_menu_and_text_buffer_locked(
        SetColor(UIElement::INFO);
        y += DrawTextLines(x, y, help_message);
      }
 +    DrawStatusStripLocked();
 +    return;
++  }
++
++  if (modern_layout_) {
++    DrawAppBarLocked(false);
++    const int footer_top = ScreenHeight() - margin_height_ - 224;
++    if (progressBarType != EMPTY) {
++      DrawModernProgressBarAt(160, footer_top - 86, ScreenWidth() - 320, 22);
++    }
++    const int body_bottom = (progressBarType != EMPTY) ? footer_top - 120 : footer_top - 20;
++    gr_color(0xc9, 0xbe, 0xd6, 255);
++    int row = text_rows_ > 0 ? (text_row_ + static_cast<int>(text_rows_) - 1) %
++                                   static_cast<int>(text_rows_)
++                             : 0;
++    size_t count = 0;
++    for (int ty = body_bottom - char_height_; ty >= margin_height_ + 180 && count < text_rows_;
++         ty -= (char_height_ + 4), ++count) {
++      if (text_rows_ > 0) {
++        gr_text(gr_sys_font(), 72, ty, text_[row], false);
++        row = (row + static_cast<int>(text_rows_) - 1) % static_cast<int>(text_rows_);
++      }
++    }
++    DrawFooterLocked();
++    return;
    }
  
    // Display from the bottom up, until we hit the top of the screen, the bottom of the menu, or
-@@ -893,6 +1467,7 @@ void ScreenRecoveryUI::draw_menu_and_text_buffer_locked(
+@@ -893,6 +1490,7 @@ void ScreenRecoveryUI::draw_menu_and_text_buffer_locked(
  
  // Draws the battery capacity on the screen. Should only be called with updateMutex locked.
  void ScreenRecoveryUI::draw_battery_capacity_locked() {
@@ -2832,7 +2855,7 @@ index 0dcc4c6d..5bb3e7e8 100644
    int x;
    int y = margin_height_ + gr_get_height(lineage_logo_.get());
    int icon_x, icon_y, icon_h, icon_w;
-@@ -979,48 +1554,46 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
+@@ -979,48 +1577,46 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
    bool is_first_call = true;
  
    while (!batt_monitor_thread_stopped_) {
@@ -2911,7 +2934,7 @@ index 0dcc4c6d..5bb3e7e8 100644
        if (redraw) update_screen_locked();
      }
      std::this_thread::sleep_for(5s);
-@@ -1052,6 +1625,18 @@ void ScreenRecoveryUI::ProgressThreadLoop() {
+@@ -1052,6 +1648,18 @@ void ScreenRecoveryUI::ProgressThreadLoop() {
          redraw = true;
        }
  
@@ -2930,7 +2953,7 @@ index 0dcc4c6d..5bb3e7e8 100644
        // move the progress bar forward on timed intervals, if configured
        int duration = progressScopeDuration;
        if (progressBarType == DETERMINATE && duration > 0) {
-@@ -1084,6 +1669,16 @@ std::unique_ptr<GRSurface> ScreenRecoveryUI::LoadBitmap(const std::string& filen
+@@ -1084,6 +1692,16 @@ std::unique_ptr<GRSurface> ScreenRecoveryUI::LoadBitmap(const std::string& filen
    return std::unique_ptr<GRSurface>(surface);
  }
  
@@ -2947,7 +2970,7 @@ index 0dcc4c6d..5bb3e7e8 100644
  std::unique_ptr<GRSurface> ScreenRecoveryUI::LoadLocalizedBitmap(const std::string& filename) {
    GRSurface* surface;
    auto result = res_create_localized_alpha_surface(filename.c_str(), locale_.c_str(), &surface);
-@@ -1173,6 +1768,28 @@ bool ScreenRecoveryUI::Init(const std::string& locale) {
+@@ -1173,6 +1791,28 @@ bool ScreenRecoveryUI::Init(const std::string& locale) {
    }
    menu_draw_funcs_ = std::make_unique<MenuDrawFunctions>(*this);
  
@@ -2976,7 +2999,7 @@ index 0dcc4c6d..5bb3e7e8 100644
    if (blank_unblank_on_init_) {
      gr_fb_blank(true);
      gr_fb_blank(false);
-@@ -1313,7 +1930,7 @@ void ScreenRecoveryUI::SetProgress(float fraction) {
+@@ -1313,7 +1953,7 @@ void ScreenRecoveryUI::SetProgress(float fraction) {
    if (fraction > 1.0) fraction = 1.0;
    if (progressBarType == DETERMINATE && fraction > progress) {
      // Skip updates that aren't visibly different.
@@ -2985,7 +3008,7 @@ index 0dcc4c6d..5bb3e7e8 100644
      float scale = width * progressScopeSize;
      if ((int)(progress * scale) != (int)(fraction * scale)) {
        progress = fraction;
-@@ -1347,7 +1964,10 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
+@@ -1347,7 +1987,10 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
        if (*ptr != '\n') text_[text_row_][text_col_++] = *ptr;
      }
      text_[text_row_][text_col_] = '\0';
@@ -2997,7 +3020,7 @@ index 0dcc4c6d..5bb3e7e8 100644
    }
  }
  
-@@ -1383,6 +2003,489 @@ void ScreenRecoveryUI::ClearText() {
+@@ -1383,6 +2026,489 @@ void ScreenRecoveryUI::ClearText() {
    }
  }
  
@@ -3487,7 +3510,7 @@ index 0dcc4c6d..5bb3e7e8 100644
  void ScreenRecoveryUI::ShowFile(FILE* fp) {
    std::vector<off_t> offsets;
    offsets.push_back(ftello(fp));
-@@ -1394,9 +2497,11 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1394,9 +2520,11 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
    bool show_prompt = false;
    while (true) {
      if (show_prompt) {
@@ -3502,7 +3525,7 @@ index 0dcc4c6d..5bb3e7e8 100644
        Redraw();
        while (show_prompt) {
          show_prompt = false;
-@@ -1406,16 +2511,25 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1406,16 +2534,25 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
              return;
            }
          }
@@ -3534,7 +3557,7 @@ index 0dcc4c6d..5bb3e7e8 100644
            if (offsets.size() <= 1) {
              show_prompt = true;
            } else {
-@@ -1424,9 +2538,12 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1424,9 +2561,12 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
            }
          } else {
            if (feof(fp)) {
@@ -3549,7 +3572,7 @@ index 0dcc4c6d..5bb3e7e8 100644
          }
        }
        ClearText();
-@@ -1445,6 +2562,145 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1445,6 +2585,181 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
    }
  }
  
@@ -3576,48 +3599,84 @@ index 0dcc4c6d..5bb3e7e8 100644
 +    menu_.reset();
 +  }
 +
-+  const int track_x0 = margin_width_ + kMenuIndent;
-+  const int track_x1 = ScreenWidth() - margin_width_ - kMenuIndent;
-+  const int track_y = ScreenHeight() * 2 / 3;
-+  const int track_h = 72;
-+  const int knob_w = 96;
-+  const int btn_y = track_y + track_h + 120;
-+  const int btn_h = 96;
-+  const int btn_w = 280;
++  const int card_x0 = 72;
++  const int card_x1 = ScreenWidth() - 72;
++  const int card_y0 = margin_height_ + 220;
++  const int card_y1 = ScreenHeight() - margin_height_ - 420;
++  const int track_x0 = card_x0 + 40;
++  const int track_x1 = card_x1 - 40;
++  const int track_y = card_y0 + (card_y1 - card_y0) * 58 / 100;
++  const int track_h = 120;
++  const int knob_w = 120;
++  const int btn_y = track_y + track_h + 170;
++  const int btn_h = 144;
++  const int btn_w = (track_x1 - track_x0 - 24) / 2;
 +  const int cancel_x0 = track_x0;
 +  const int confirm_x0 = track_x1 - btn_w;
 +  bool focus_confirm = false;
 +
 +  auto draw_slider = [&]() {
 +    std::lock_guard<std::mutex> lg(updateMutex);
-+    gr_color(0, 0, 0, 255);
-+    gr_clear();
-+    SetColor(UIElement::HEADER);
-+    int y = margin_height_;
-+    for (const auto& line : title_lines) {
-+      y += DrawTextLine(margin_width_, y, line, true);
-+      y += 6;
++    if (fastbootd_logo_enabled_) {
++      gr_color(0, 0, 0, 255);
++    } else {
++      gr_color(0x0d, 0x0a, 0x12, 255);
 +    }
-+    gr_color(fastbootd_logo_enabled_ ? 0x33 : 0x2b, fastbootd_logo_enabled_ ? 0x16 : 0x24,
-+             fastbootd_logo_enabled_ ? 0x00 : 0x33, 255);
-+    gr_fill(track_x0, track_y, track_x1, track_y + track_h);
-+    gr_color(fastbootd_logo_enabled_ ? 0xe6 : 0x6d, fastbootd_logo_enabled_ ? 0x51 : 0x3b,
-+             fastbootd_logo_enabled_ ? 0x00 : 0xd1, 255);
-+    gr_fill(track_x0, track_y, track_x0 + knob_w, track_y + track_h);
-+    SetColor(UIElement::INFO);
-+    DrawTextLine(margin_width_, track_y + track_h + 36,
-+                 "Swipe right to confirm. Vol keys select, Power confirms.", false);
++    gr_clear();
++    gr_color(0x49, 0x37, 0x62, 255);
++    FillRoundedRectPx(card_x0, card_y0, card_x1, card_y1, 40);
++    gr_color(0x24, 0x1a, 0x31, 255);
++    FillRoundedRectPx(card_x0 + 2, card_y0 + 2, card_x1 - 2, card_y1 - 2, 38);
++
++    int y = card_y0 + 64;
++    for (size_t i = 0; i < title_lines.size(); ++i) {
++      const bool is_title = i == 0;
++      const GRFont* font = is_title ? gr_menu_font() : gr_sys_font();
++      const int max_cols =
++          font->char_width > 0 ? (card_x1 - card_x0 - 96) / font->char_width : 30;
++      std::string line = FitViewerCols(title_lines[i], max_cols);
++      gr_color(is_title ? 0xf5 : 0xc9, is_title ? 0xf1 : 0xbe, is_title ? 0xfa : 0xd6, 255);
++      gr_text(font, card_x0 + 48, y, line.c_str(), is_title);
++      y += font->char_height + 18;
++    }
++
++    // Slider track with knob.
++    gr_color(0x31, 0x26, 0x3f, 255);
++    FillRoundedRectPx(track_x0, track_y, track_x1, track_y + track_h, track_h / 2);
++    gr_color(0x9e, 0x7b, 0xff, 255);
++    FillRoundedRectPx(track_x0, track_y, track_x0 + knob_w, track_y + track_h, track_h / 2);
++    if (auto it = modern_icons_.find("am_ic_slider");
++        it != modern_icons_.end() && it->second != nullptr) {
++      const GRSurface* ic = it->second.get();
++      gr_color(0x14, 0x0d, 0x1f, 255);
++      if (it->second->width <= knob_w && it->second->height <= track_h) {
++        gr_texticon(track_x0 + (knob_w - gr_get_width(ic)) / 2,
++                    track_y + (track_h - gr_get_height(ic)) / 2, ic);
++      }
++    }
++    const char* hint = "Swipe right to confirm | Vol selects | Power confirms";
++    int hw = gr_measure(gr_sys_font(), hint);
++    gr_color(0xa9, 0x9d, 0xb7, 255);
++    gr_text(gr_sys_font(), (ScreenWidth() - hw) / 2, track_y + track_h + 60, hint, false);
++
 +    // Visible focusable Cancel / Confirm buttons (keyboard + touch).
 +    auto draw_button = [&](int x0, const char* label, bool focused) {
 +      if (focused) {
++        gr_color(0xc9, 0xa7, 0xff, 255);
++        FillRoundedRectPx(x0, btn_y, x0 + btn_w, btn_y + btn_h, 28);
 +        gr_color(0x6d, 0x3b, 0xd1, 255);
++        FillRoundedRectPx(x0 + 4, btn_y + 4, x0 + btn_w - 4, btn_y + btn_h - 4, 24);
++        gr_color(0xf5, 0xf1, 0xfa, 255);
 +      } else {
-+        gr_color(0x2b, 0x24, 0x33, 255);
++        gr_color(0x49, 0x37, 0x62, 255);
++        FillRoundedRectPx(x0, btn_y, x0 + btn_w, btn_y + btn_h, 28);
++        gr_color(0x24, 0x1a, 0x31, 255);
++        FillRoundedRectPx(x0 + 2, btn_y + 2, x0 + btn_w - 2, btn_y + btn_h - 2, 26);
++        gr_color(0xc9, 0xbe, 0xd6, 255);
 +      }
-+      gr_fill(x0, btn_y, x0 + btn_w, btn_y + btn_h);
-+      SetColor(focused ? UIElement::HEADER : UIElement::MENU);
-+      int tw = static_cast<int>(strlen(label)) * char_width_;
-+      DrawTextLine(x0 + (btn_w - tw) / 2, btn_y + btn_h / 2 - char_height_ / 2, label, focused);
++      int tw = gr_measure(gr_sys_font(), label);
++      gr_text(gr_sys_font(), x0 + (btn_w - tw) / 2, btn_y + (btn_h - char_height_) / 2, label,
++              focused);
 +    };
 +    draw_button(cancel_x0, "Cancel", !focus_confirm);
 +    draw_button(confirm_x0, "Confirm", focus_confirm);
@@ -3695,7 +3754,7 @@ index 0dcc4c6d..5bb3e7e8 100644
  void ScreenRecoveryUI::ShowFile(const std::string& filename) {
    std::unique_ptr<FILE, decltype(&fclose)> fp(fopen(filename.c_str(), "re"), fclose);
    if (!fp) {
-@@ -1452,6 +2708,11 @@ void ScreenRecoveryUI::ShowFile(const std::string& filename) {
+@@ -1452,6 +2767,11 @@ void ScreenRecoveryUI::ShowFile(const std::string& filename) {
      return;
    }
  
@@ -3707,7 +3766,7 @@ index 0dcc4c6d..5bb3e7e8 100644
    char** old_text = text_;
    size_t old_text_col = text_col_;
    size_t old_text_row = text_row_;
-@@ -1509,40 +2770,48 @@ int ScreenRecoveryUI::SelectMenu(int sel) {
+@@ -1509,40 +2829,48 @@ int ScreenRecoveryUI::SelectMenu(int sel) {
    return sel;
  }
  
@@ -3773,7 +3832,7 @@ index 0dcc4c6d..5bb3e7e8 100644
        // Back arrow hitbox
        const static int logo_width = gr_get_width(lineage_logo_.get());
        const static int logo_height = gr_get_height(lineage_logo_.get());
-@@ -1552,8 +2821,11 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
+@@ -1552,8 +2880,11 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
        const static int icon_x = centered_x / 2 - icon_w / 2;
        const static int icon_y = margin_height_ + logo_height / 2 - icon_h / 2;
  
@@ -3787,7 +3846,7 @@ index 0dcc4c6d..5bb3e7e8 100644
          return Device::kGoBack;
        }
      }
-@@ -1561,8 +2833,16 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
+@@ -1561,8 +2892,16 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
      const int menu_item_height = MenuItemHeight();
      const int menu_item_height_with_spacing = menu_item_height + MenuItemSpacing();
  
