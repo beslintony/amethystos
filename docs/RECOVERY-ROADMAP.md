@@ -246,6 +246,17 @@ Latest live-feedback fixes folded into the final candidate:
   dropping the next tap's down frame until a no-touch frame arrived (perceived as
   laggy / lost taps and intermittent dead Back taps).
 - Menu rows highlight on touch-down; slider drag redraws are capped at 60 fps.
+- Home summary rows wrap to the card width instead of ellipsizing: version,
+  build date/type, product model/codename and optional boot reason all fit.
+- Modern layout uses the full 1220x2712 display without the old 104 px top/bottom
+  safe bands; the cutout-safe header keeps logo/back, wrapped titles and the
+  SLOT/battery stack clear of the centre punch-hole, with icons vertically
+  aligned to the title block.
+- Font glyph sizes reduced slightly (body 42 px, menu 54 px, title 64 px in the
+  fixed-baseline atlases); slider chevron points right in the swipe direction.
+- Slider confirmation accepts release past the track's right edge and release
+  within the vertical escape zone once armed, fixing natural edge-to-edge
+  right swipes on the Switch active slot dialog.
 - Recovery-only sepolicy allows shell-user ADB to write diagnostics/scripts in /tmp;
   the temporary test hooks and `/tmp/touchmode_cmd` are not present in the final
   image.

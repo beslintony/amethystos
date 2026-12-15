@@ -275,18 +275,17 @@ def _(d):
 
 @add("am_ic_slider")
 def _(d):
-    line(d, [(22, 36), (38, 20)], 6.5)
-    line(d, [(22, 36), (38, 52)], 6.5)
-    line(d, [(40, 36), (56, 20)], 6.5)
-    line(d, [(40, 36), (56, 52)], 6.5)
+    # Slide-to-confirm moves right, so the double chevron must point right.
+    line(d, [(22, 20), (38, 36), (22, 52)], 6.5)
+    line(d, [(40, 20), (56, 36), (40, 52)], 6.5)
 
 
 # Modern UI font atlases and brand mark (generated only on the host).
 FONT_SPECS = [
     # name, cell_w, cell_h, source_px, ttf file
-    ("am_font_body", 32, 64, 47, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
-    ("am_font_menu", 40, 80, 60, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
-    ("am_font_title", 48, 96, 70, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_body", 32, 64, 42, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_menu", 40, 80, 54, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_title", 48, 96, 64, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
 ]
 
 
