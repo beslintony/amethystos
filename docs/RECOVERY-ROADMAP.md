@@ -186,3 +186,51 @@ Delivery rule: first valuable release = production-qualified touch or explicit k
 fallback + new navigation foundation + polished OTA/sideload + robust logs/device/slot tools +
 measured performance. File manager and boot backup follow independently; FBE/data backup/
 terminal stay opt-in branches until acceptance suites pass.
+
+## 8. v2 typed architecture implementation (2026-12-15)
+
+Implemented in `0006-bootable-recovery.patch` (source: `bootable/recovery`) and the
+`amethyst` device tree:
+
+- **Pure host-tested core**: `ui_types.h/.cpp` (typed Menu/Confirm/Message/Document/
+  Operation/Progress models, legacy result mapping, sanitizer/wrap/ellipsis, slider
+  reducer, per-surface damage tracker, operation/progress validation/estimation),
+  `file_browser.h` (provider/action seam for future root-level file manager),
+  `tests/amethyst` host test module (`m amethyst_ui_core_test`; 9 test groups passing).
+- **Single-owner presentation**: `AmethystUiController` owns all modern screens,
+  the shared progress component, universal slider confirmation (all risk tiers),
+  dismiss-anywhere Message (no OK), structured/file/live-log Document viewer,
+  Operation card, and sole `gr_flip()` call site with per-surface damage history.
+  Main-thread pump with eventfd input wake, joinable key timer, raw key/touch
+  Protocol A/B decoder, keys-only 1 s Power Back, screensaver dim/off pause,
+  touch readiness markers/footer, 7-power emergency reboot (suppressed in
+  modals/unsafe writes).
+- **Legacy engine compatibility**: typed `RecoveryUI` APIs with defaults for other
+  UIs; ScreenRecoveryUI routes typed calls to the controller when the strict gate
+  passes (`AMETHYST_RECOVERY_UI_V2=1`, `ro.product.device=amethyst`, 1220x2712,
+  480dpi, margin 104) and fails closed to upstream legacy rendering otherwise.
+- **Flows migrated**: Device menus, Apply update/package picker, recovery-wipe
+  menu, Backup & restore (checkbox editors, destination picker, two-stage critical
+  restore confirm, single verify->write operation), File manager provider
+  (allowlisted roots, bounded cursor pages, no-follow delete, future root-level
+  provider seam), log chooser/file viewer, structured Device info, Save log,
+  slot switch, all wipes/install/sideload confirmations with exact copy and
+  two-stage critical tiers, result Messages, main-thread minadbd command handoff,
+  modern sideload Operation+Cancel, fastboot menu.
+- **Universal progress**: shared typed ProgressState/OperationUpdate model;
+  indeterminate/determinate/estimated display (`~` estimate, capped 99% until
+  direct 100%), truthful phases for backup/restore/save/slot/wipes/OTA/sideload,
+  bounded log tail and ring.
+- **Assets**: generated 1-channel 8-bit grayscale Roboto Mono atlases
+  (`am_font_body/menu/title.png`) + 128x128 brand mark + 29 icon masks via
+  `scripts/gen-recovery-ui-assets.py`; packaged in `/res/images`.
+- **Device touchmode**: atomic `/tmp/touchmode.ready` after baseline/self-test,
+  `/tmp/touchmode.failed` with reason, 20 ms open/bind retry quantization,
+  diagnostics moved after ready.
+
+Device qualification is pending because the test device dropped off USB during
+implementation; host tests and `AMETHYST_RECOVERY_UI_V2=1` recoveryimage builds pass.
+Checklist once reconnected: startup Boot->Home no log flash, touch + keys-only
+walkthrough of every screen, universal slider tiers, backup/restore/file manager/logs/
+device info/slot switch, signed OTA/sideload cancel/verify failures, idle frame/wake
+counters, backlight 140/screensaver, touch readiness timings, and rollback image.

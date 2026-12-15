@@ -9,7 +9,7 @@ res_create_alpha_surface + gr_texticon tinting.
 import math
 import os
 import sys
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 SS = 4
 SIZE = 72
@@ -281,6 +281,68 @@ def _(d):
     line(d, [(40, 36), (56, 52)], 6.5)
 
 
+# Modern UI font atlases and brand mark (generated only on the host).
+FONT_SPECS = [
+    # name, cell_w, cell_h, source_px, ttf file
+    ("am_font_body", 32, 64, 48, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_menu", 40, 80, 60, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_title", 48, 96, 72, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+]
+
+
+def gen_font_atlas(out, name, cell_w, cell_h, px_size, ttf_dir, regular_file, bold_file):
+    image = Image.new("L", (cell_w * 96, cell_h * 2), 0)
+    draw = ImageDraw.Draw(image)
+    for row, ttf_file in enumerate((regular_file, bold_file)):
+        font = ImageFont.truetype(os.path.join(ttf_dir, ttf_file), px_size)
+        for idx in range(96):
+            ch = chr(0x20 + idx)
+            bx0, by0, bx1, by1 = draw.textbbox((0, 0), ch, font=font)
+            w = bx1 - bx0
+            h = by1 - by0
+            if w > cell_w - 2 or h > cell_h - 2:
+                raise RuntimeError(
+                    f"{name}: glyph {ch!r} ink {w}x{h} does not fit {cell_w}x{cell_h}")
+            cx = idx * cell_w + (cell_w - w) // 2 - bx0
+            cy = row * cell_h + (cell_h - h) // 2 - by0
+            draw.text((cx, cy), ch, font=font, fill=255)
+    # Assert no ink touches a cell boundary.
+    pix = image.load()
+    for row in range(2):
+        for idx in range(96):
+            x0, y0 = idx * cell_w, row * cell_h
+            for x in (x0, x0 + cell_w - 1):
+                for y in range(y0, y0 + cell_h):
+                    if pix[x, y] != 0:
+                        raise RuntimeError(f"{name}: ink touches horizontal cell boundary")
+            for y in (y0, y0 + cell_h - 1):
+                for x in range(x0, x0 + cell_w):
+                    if pix[x, y] != 0:
+                        raise RuntimeError(f"{name}: ink touches vertical cell boundary")
+    assert image.mode == "L"
+    image.save(os.path.join(out, name + ".png"), optimize=True)
+
+
+def gen_brand_mark(out):
+    # 128x128 one-channel alpha mask: faceted Amethyst diamond.
+    size = 128
+    image = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(image)
+    cx, cy = size // 2, size // 2
+    for dy in range(-52, 53):
+        half = 52 - abs(dy)
+        if half <= 0:
+            continue
+        draw.line([(cx - half, cy + dy), (cx + half, cy + dy)], fill=255)
+    # Facet cutout lines remain dark seam visual via alpha gaps (still one mask).
+    for dy in range(-44, 45):
+        half = 44 - abs(dy)
+        if half <= 0:
+            continue
+        draw.line([(cx, cy + dy), (cx + half // 2, cy + dy)], fill=180)
+    image.save(os.path.join(out, "am_brand_mark.png"), optimize=True)
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
@@ -295,7 +357,14 @@ def main():
         small = small.point(lambda v: 0 if v < 8 else v)
         assert small.mode == "L" and small.size == (SIZE, SIZE)
         small.save(os.path.join(out, name + ".png"), optimize=True)
-    print(f"generated {len(ICONS)} icons in {out}")
+    ttf_dir = os.environ.get(
+        "ROBOTOMONO_DIR",
+        os.path.expanduser("~/android/amethyst/lineage-24.0/external/roboto-mono/fonts/ttf"),
+    )
+    for spec in FONT_SPECS:
+        gen_font_atlas(out, spec[0], spec[1], spec[2], spec[3], ttf_dir, spec[4], spec[5])
+    gen_brand_mark(out)
+    print(f"generated {len(ICONS)} icons, {len(FONT_SPECS)} font atlases and brand mark in {out}")
     return 0
 
 

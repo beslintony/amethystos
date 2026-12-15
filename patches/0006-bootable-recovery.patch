@@ -1458,7 +1458,7 @@ index 183a015e..73be6726 100644
  void gr_fb_blank(bool blank, int index);
  bool gr_has_multiple_connectors();
 diff --git a/recovery.cpp b/recovery.cpp
-index 44c7261f..2f7474f6 100644
+index 44c7261f..51fec049 100644
 --- a/recovery.cpp
 +++ b/recovery.cpp
 @@ -16,24 +16,43 @@
@@ -1513,7 +1513,7 @@ index 44c7261f..2f7474f6 100644
  #include "recovery_ui/screen_ui.h"
  #include "recovery_ui/ui.h"
  #include "recovery_utils/battery_utils.h"
-@@ -162,136 +182,1778 @@ static void FinishRecovery(RecoveryUI* ui) {
+@@ -162,136 +182,1786 @@ static void FinishRecovery(RecoveryUI* ui) {
    sync();  // For good measure.
  }
  
@@ -2776,7 +2776,7 @@ index 44c7261f..2f7474f6 100644
 +        (void)lower;
 +      }
 +      result.value.entries.push_back(std::move(fentry));
-     }
++    }
 +    closedir(dir);
 +    std::sort(result.value.entries.begin(), result.value.entries.end(),
 +              [](const FileEntry& a, const FileEntry& b) {
@@ -2791,7 +2791,7 @@ index 44c7261f..2f7474f6 100644
 +    }
 +    if (has_more) {
 +      result.value.next_cursor = std::to_string(offset + static_cast<off_t>(limit));
-+    }
+     }
 +    static uint64_t generation = 1;
 +    result.value.generation = generation++;
 +    return result;
@@ -2937,14 +2937,12 @@ index 44c7261f..2f7474f6 100644
 +        found = true;
 +        break;
 +      }
-     }
--    if (chosen == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED)) {
--      return INSTALL_KEY_INTERRUPTED;
++    }
 +    if (!found) {
 +      out.error = FileError::kUnsupported;
 +      out.error_message = "Unsupported action";
 +      return out;
-     }
++    }
 +    if (!desc.enabled) {
 +      out.error = FileError::kUnsupported;
 +      out.error_message = desc.disabled_reason.empty() ? "Action unavailable" : desc.disabled_reason;
@@ -2986,8 +2984,7 @@ index 44c7261f..2f7474f6 100644
 +    out.value = std::move(plan);
 +    return out;
 +  }
- 
--    if (chosen == item_sideload) {
++
 +  FileActionResult Execute(const FileActionPlan& plan, const FileExecutionContext& context) override {
 +    FileActionResult res;
 +    if (plan.action.id != "file.delete") {
@@ -3217,6 +3214,14 @@ index 44c7261f..2f7474f6 100644
 +                                   a.enabled));
 +      }
 +      am.initial_selection = std::min(action_selection, am.items.empty() ? 0 : am.items.size() - 1);
++      if (!am.items.empty() && !am.items[am.initial_selection].enabled) {
++        for (size_t ai = 0; ai < am.items.size(); ++ai) {
++          if (am.items[ai].enabled) {
++            am.initial_selection = ai;
++            break;
++          }
++        }
++      }
 +      MenuResult ar = ui->ShowMenu(am);
 +      if (ar.kind == MenuResultKind::kBack || ar.kind == MenuResultKind::kHome ||
 +          ar.kind == MenuResultKind::kInterrupted) {
@@ -3280,7 +3285,9 @@ index 44c7261f..2f7474f6 100644
 +          stack.pop_back();
 +        }
 +      }
-+    }
+     }
+-    if (chosen == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED)) {
+-      return INSTALL_KEY_INTERRUPTED;
 +  }
 +}
 +
@@ -3298,7 +3305,7 @@ index 44c7261f..2f7474f6 100644
 +      restore_backups_flow(device);
 +    } else if (r.item_id == "backup.start") {
 +      backup_partitions_flow(device);
-+    }
+     }
 +  }
 +}
 +
@@ -3328,7 +3335,8 @@ index 44c7261f..2f7474f6 100644
 +                 "Target: the current OS installation."},
 +                "Slide to overwrite"));
 +}
-+
+ 
+-    if (chosen == item_sideload) {
 +static InstallResult apply_update_menu(Device* device, Device::BuiltinAction* reboot_action) {
 +  RecoveryUI* ui = device->GetUI();
 +  std::vector<VolumeInfo> volumes;
@@ -3376,7 +3384,7 @@ index 44c7261f..2f7474f6 100644
      }
      break;
    }
-@@ -304,41 +1966,37 @@ static InstallResult prompt_and_wipe_data(Device* device) {
+@@ -304,41 +1974,37 @@ static InstallResult prompt_and_wipe_data(Device* device) {
    if (!clear_bootloader_message(&err)) {
      LOG(ERROR) << "Failed to clear BCB message: " << err;
    }
@@ -3408,20 +3416,20 @@ index 44c7261f..2f7474f6 100644
 -    // If ShowMenu() returned RecoveryUI::KeyError::INTERRUPTED, WaitKey() was interrupted.
 -    if (chosen_item == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED)) {
 -      return INSTALL_KEY_INTERRUPTED;
--    }
--    if (chosen_item == Device::kGoBack) {
--      return INSTALL_NONE;     // Go back, show menu
 +    MenuResult r = device->GetUI()->ShowMenu(spec);
 +    if (r.kind == MenuResultKind::kInterrupted) return INSTALL_KEY_INTERRUPTED;
 +    if (r.kind == MenuResultKind::kBack || r.kind == MenuResultKind::kHome) {
 +      return INSTALL_NONE;
      }
--    if (chosen_item == 0) {
--      return INSTALL_SUCCESS;  // Just reboot, no wipe; not a failure, user asked for it
+-    if (chosen_item == Device::kGoBack) {
+-      return INSTALL_NONE;     // Go back, show menu
 +    if (r.kind != MenuResultKind::kItem) continue;
 +    if (r.item_id == "wipe.try_again") {
 +      return INSTALL_SUCCESS;
      }
+-    if (chosen_item == 0) {
+-      return INSTALL_SUCCESS;  // Just reboot, no wipe; not a failure, user asked for it
+-    }
 -
 -    if (ask_to_wipe_data(device)) {
 -      CHECK(device->GetReason().has_value());
@@ -3440,7 +3448,7 @@ index 44c7261f..2f7474f6 100644
        }
      }
    }
-@@ -374,26 +2032,46 @@ static void choose_recovery_file(Device* device) {
+@@ -374,26 +2040,46 @@ static void choose_recovery_file(Device* device) {
      }
    }
  
@@ -3502,7 +3510,7 @@ index 44c7261f..2f7474f6 100644
    }
  }
  
-@@ -454,34 +2132,25 @@ static bool AskToReboot(Device* device, Device::BuiltinAction chosen_action) {
+@@ -454,34 +2140,25 @@ static bool AskToReboot(Device* device, Device::BuiltinAction chosen_action) {
      // Only prompt for non-A/B or Virtual A/B devices.
      return true;
    }
@@ -3550,7 +3558,7 @@ index 44c7261f..2f7474f6 100644
  }
  
  // Shows the recovery UI and waits for user input. Returns one of the device builtin actions, such
-@@ -516,30 +2185,28 @@ static Device::BuiltinAction PromptAndWait(Device* device, InstallResult status)
+@@ -516,30 +2193,28 @@ static Device::BuiltinAction PromptAndWait(Device* device, InstallResult status)
      ui->SetProgressType(RecoveryUI::EMPTY);
  
  change_menu:
@@ -3589,7 +3597,7 @@ index 44c7261f..2f7474f6 100644
          goto change_menu;
  
        case Device::REBOOT_FROM_FASTBOOT:    // Can not happen
-@@ -553,10 +2220,12 @@ change_menu:
+@@ -553,10 +2228,12 @@ change_menu:
        case Device::REBOOT_FASTBOOT:
        case Device::REBOOT_RECOVERY:
        case Device::REBOOT_RESCUE:
@@ -3602,7 +3610,7 @@ index 44c7261f..2f7474f6 100644
          if (!ui->IsTextVisible()) {
            return chosen_action;
          }
-@@ -570,49 +2239,121 @@ change_menu:
+@@ -570,49 +2247,121 @@ change_menu:
          }
          break;
  
@@ -3738,7 +3746,7 @@ index 44c7261f..2f7474f6 100644
            status = ApplyFromAdb(device, true /* rescue_mode */, &reboot_action);
          } else if (chosen_action == Device::APPLY_ADB_SIDELOAD) {
            status = ApplyFromAdb(device, false /* rescue_mode */, &reboot_action);
-@@ -623,23 +2364,46 @@ change_menu:
+@@ -623,23 +2372,46 @@ change_menu:
          if (status == INSTALL_REBOOT) {
            return reboot_action;
          }
@@ -3788,7 +3796,7 @@ index 44c7261f..2f7474f6 100644
          }
          break;
        }
-@@ -648,6 +2412,419 @@ change_menu:
+@@ -648,6 +2420,419 @@ change_menu:
          choose_recovery_file(device);
          break;
  
@@ -4208,7 +4216,7 @@ index 44c7261f..2f7474f6 100644
        case Device::ENABLE_ADB:
          android::base::SetProperty("ro.adb.secure.recovery", "0");
          android::base::SetProperty("ctl.restart", "adbd");
-@@ -878,7 +3055,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+@@ -878,7 +3063,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
    ui->SetSystemUpdateText(security_update);
  
    int st_cur = 0, st_max = 0;
@@ -4217,7 +4225,7 @@ index 44c7261f..2f7474f6 100644
        sscanf(device->GetStage().value().c_str(), "%d/%d", &st_cur, &st_max) == 2) {
      ui->SetStage(st_cur, st_max);
    }
-@@ -891,11 +3068,21 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+@@ -891,11 +3076,21 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
    std::regex_search(ver, ver_date_match, std::regex("-(\\d{8}(_\\d{6})?)-"));
    std::string ver_date = ver_date_match.str(1);  // Empty if no match.
  
@@ -4242,7 +4250,7 @@ index 44c7261f..2f7474f6 100644
    if (android::base::GetBoolProperty("ro.build.ab_update", false)) {
      std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
      if (android::base::StartsWith(slot, "_")) slot.erase(0, 1);
-@@ -1071,6 +3258,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+@@ -1071,6 +3266,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
    }
  
    // Save logs and clean up before rebooting or shutting down.
@@ -4359,10 +4367,10 @@ index 2821a98c..3e861c28 100644
          "libminui",
 diff --git a/recovery_ui/amethyst_ui.cpp b/recovery_ui/amethyst_ui.cpp
 new file mode 100644
-index 00000000..c5923abf
+index 00000000..5aada7cd
 --- /dev/null
 +++ b/recovery_ui/amethyst_ui.cpp
-@@ -0,0 +1,3912 @@
+@@ -0,0 +1,3986 @@
 +/*
 + * Copyright (C) 2026 The AmethystOS Project
 + *
@@ -6440,6 +6448,67 @@ index 00000000..c5923abf
 +    }
 +  }
 +
++  void TrackEmergencyReboot(const RecoveryUI::InputEvent& ev) {
++    if (modal_ != ModalKind::kNone) {
++      power_clean_count_ = 0;
++      return;
++    }
++    bool unsafe = false;
++    {
++      std::lock_guard<std::mutex> lg(state_mutex_);
++      unsafe = view_ == ViewKind::kOperation && operation_visible_ && operation_.unsafe_write;
++    }
++    if (unsafe || !controller_->EmergencyRebootEnabled()) {
++      power_clean_count_ = 0;
++      return;
++    }
++    if (ev.type() == RecoveryUI::EventType::TOUCH) {
++      power_clean_count_ = 0;
++      if (power_pressed_) power_other_input_ = true;
++      return;
++    }
++    if (ev.type() != RecoveryUI::EventType::KEY) return;
++    const int key = ev.key();
++    const auto phase = ev.key_phase();
++    if (phase == RecoveryUI::KeyPhase::kLegacyRelease) {
++      if (key != KEY_POWER) power_clean_count_ = 0;
++      return;
++    }
++    if (phase == RecoveryUI::KeyPhase::kDown) {
++      if (key == KEY_POWER) {
++        power_pressed_ = true;
++        power_down_ms_ = NowMs();
++        power_other_input_ = false;
++      } else {
++        if (power_pressed_) power_other_input_ = true;
++        power_clean_count_ = 0;
++      }
++      return;
++    }
++    if (phase == RecoveryUI::KeyPhase::kUp) {
++      if (key == KEY_POWER && power_pressed_) {
++        const int64_t now = NowMs();
++        const int64_t held = now - power_down_ms_;
++        power_pressed_ = false;
++        if (held < 750 && !power_other_input_) {
++          if (last_power_up_ms_ > 0 && now - last_power_up_ms_ > 1500) power_clean_count_ = 0;
++          last_power_up_ms_ = now;
++          ++power_clean_count_;
++          if (power_clean_count_ >= 7) {
++            LOG(INFO) << "Seven clean Power presses; rebooting";
++            power_clean_count_ = 0;
++            android::volmgr::VolumeManager::Instance()->unmountAll();
++            Reboot("userrequested,recovery,ui");
++          }
++        } else if (power_other_input_) {
++          power_clean_count_ = 0;
++        }
++      } else if (key != KEY_POWER) {
++        power_other_input_ = true;
++      }
++    }
++  }
++
 +  enum class WaitKind { kEvent, kTimeout, kPresentation, kInterrupted, kWakeConsumed };
 +
 +  WaitKind WaitEvent(int timeout_ms, RecoveryUI::InputEvent* out) {
@@ -6512,7 +6581,8 @@ index 00000000..c5923abf
 +        return WaitKind::kWakeConsumed;
 +      }
 +      last_activity_ms_ = now;
-+      if (ev.type() == RecoveryUI::EventType::TOUCH && touch_state_ == 0) {
++      TrackEmergencyReboot(ev);
++      if (ev.type() == RecoveryUI::EventType::TOUCH && touch_state_ != 1) {
 +        touch_state_ = 1;
 +        if (modal_ == ModalKind::kNone) PresentFullOr(false, {kRectFooter});
 +      }
@@ -7107,6 +7177,9 @@ index 00000000..c5923abf
 +        if (vol_down_key >= 0 && !vol_long_fired) {
 +          clamp_deadline(500 - (now - vol_down_ms));
 +        }
++        if (vol_long_fired && vol_down_key >= 0) {
++          clamp_deadline(80 - (now - vol_repeat_ms));
++        }
 +        if (confirm_focus_slider_ && power_down && !power_invalid) {
 +          clamp_deadline((last_fill_tick_ms + 33) - now);
 +        }
@@ -7142,6 +7215,8 @@ index 00000000..c5923abf
 +              confirm_focus_slider_ = false;
 +              confirm_body_scroll_ = 0;
 +              slider_.Reset();
++              confirm_cancel_pressed_ = false;
++              confirm_cancel_gesture_ = 0;
 +              confirm_power_holding_ = false;
 +              confirm_power_invalid_ = false;
 +              confirm_power_long_fired_ = false;
@@ -7275,6 +7350,8 @@ index 00000000..c5923abf
 +                confirm_focus_slider_ = false;
 +                confirm_body_scroll_ = 0;
 +                slider_.Reset();
++                confirm_cancel_pressed_ = false;
++                confirm_cancel_gesture_ = 0;
 +                owner_->FlushInput();
 +                PresentFullOr(true, {});
 +                stage_advanced = true;
@@ -7371,6 +7448,8 @@ index 00000000..c5923abf
 +                    confirm_focus_slider_ = false;
 +                    confirm_body_scroll_ = 0;
 +                    slider_.Reset();
++                    confirm_cancel_pressed_ = false;
++                    confirm_cancel_gesture_ = 0;
 +                    owner_->FlushInput();
 +                    PresentFullOr(true, {});
 +                    stage_advanced = true;
@@ -7753,7 +7832,10 @@ index 00000000..c5923abf
 +      operation_.step.reset();
 +    }
 +    operation_.revision++;
-+    // progress status line updates on next callback/present
++    if (std::this_thread::get_id() == main_thread_ && modal_ == ModalKind::kNone &&
++        view_ == ViewKind::kOperation) {
++      PresentOperationDamage(false, false, true, false, false);
++    }
 +  }
 +
 +  void LegacySetOperationStatus(RecoveryUI::OperationStatus status, const std::string& message) {
@@ -8276,7 +8358,7 @@ index 00000000..c5923abf
 +  return impl_->owner_->enable_reboot;
 +}
 diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
-index db357d72..70d2848c 100644
+index db357d72..4c517e34 100644
 --- a/recovery_ui/device.cpp
 +++ b/recovery_ui/device.cpp
 @@ -33,6 +33,7 @@ static std::vector<std::string> g_main_header{};
@@ -8287,7 +8369,7 @@ index db357d72..70d2848c 100644
    { "Factory reset", Device::MENU_WIPE },
    { "Advanced", Device::MENU_ADVANCED },
  };
-@@ -44,7 +45,10 @@ static std::vector<menu_action_t> g_advanced_actions{
+@@ -44,9 +45,14 @@ static std::vector<menu_action_t> g_advanced_actions{
    { "Reboot to recovery", Device::REBOOT_RECOVERY },
    { "Mount/unmount system", Device::MOUNT_SYSTEM },
    { "View recovery logs", Device::VIEW_RECOVERY_LOGS },
@@ -8296,10 +8378,14 @@ index db357d72..70d2848c 100644
 +  { "Show device info", Device::SHOW_DEVICE_INFO },
 +  { "Switch active slot", Device::SWITCH_SLOT },
 +  { "Save recovery log", Device::SAVE_RECOVERY_LOG },
++#ifndef AMETHYST_RECOVERY_UI_V2
    { "Run graphics test", Device::RUN_GRAPHICS_TEST },
    { "Run locale test", Device::RUN_LOCALE_TEST },
++#endif
    { "Enter rescue", Device::ENTER_RESCUE },
-@@ -108,6 +112,81 @@ const std::vector<std::string>& Device::GetMenuHeaders() {
+   { "Power off", Device::SHUTDOWN },
+ };
+@@ -108,6 +114,78 @@ const std::vector<std::string>& Device::GetMenuHeaders() {
    return g_main_header;
  }
  
@@ -8364,9 +8450,6 @@ index db357d72..70d2848c 100644
 +  }
 +  spec.menu_only = false;
 +  for (const auto& entry : *current_menu_) {
-+#ifdef AMETHYST_RECOVERY_UI_V2
-+    if (entry.second == RUN_GRAPHICS_TEST || entry.second == RUN_LOCALE_TEST) continue;
-+#endif
 +    MenuItem item;
 +    item.id = "device/" + std::to_string(static_cast<int>(entry.second));
 +    item.label = entry.first;
@@ -8381,7 +8464,7 @@ index db357d72..70d2848c 100644
  Device::BuiltinAction Device::InvokeMenuItem(size_t menu_position) {
    Device::BuiltinAction action = (*current_menu_)[menu_position].second;
  
-@@ -119,6 +198,10 @@ Device::BuiltinAction Device::InvokeMenuItem(size_t menu_position) {
+@@ -119,6 +197,10 @@ Device::BuiltinAction Device::InvokeMenuItem(size_t menu_position) {
        case Device::BuiltinAction::MENU_ADVANCED:
          current_menu_ = &g_advanced_actions;
          break;
@@ -10008,7 +10091,7 @@ index 00000000..e104bfec
 +  std::vector<SurfaceState> surfaces_;
 +};
 diff --git a/recovery_ui/screen_ui.cpp b/recovery_ui/screen_ui.cpp
-index 0dcc4c6d..971b8375 100644
+index 0dcc4c6d..890e4fe6 100644
 --- a/recovery_ui/screen_ui.cpp
 +++ b/recovery_ui/screen_ui.cpp
 @@ -30,7 +30,10 @@
@@ -11043,7 +11126,7 @@ index 0dcc4c6d..971b8375 100644
    if (!InitGraphics()) {
      return false;
    }
-@@ -1173,6 +1809,63 @@ bool ScreenRecoveryUI::Init(const std::string& locale) {
+@@ -1173,6 +1809,65 @@ bool ScreenRecoveryUI::Init(const std::string& locale) {
    }
    menu_draw_funcs_ = std::make_unique<MenuDrawFunctions>(*this);
  
@@ -11061,10 +11144,12 @@ index 0dcc4c6d..971b8375 100644
 +      ScreenWidth() == 1220 && ScreenHeight() == 2712 && margin_height_ == 104 &&
 +      std::lround(density_ * 160.0f) == 480 &&
 +      android::base::GetIntProperty("ro.sf.lcd_density", 480) == 480;
++  // V2 builds never fall back to the old half-modern renderer; a gate
++  // mismatch fails closed to upstream legacy rendering.
++  modern_layout_ = false;
 +  if (amethyst_gate) {
 +    amethyst_ = std::make_unique<AmethystUiController>(this);
 +    SetRawInputEnabled(true);
-+    modern_layout_ = false;
 +  }
 +#endif
 +
@@ -11107,7 +11192,7 @@ index 0dcc4c6d..971b8375 100644
    if (blank_unblank_on_init_) {
      gr_fb_blank(true);
      gr_fb_blank(false);
-@@ -1238,6 +1931,59 @@ std::string ScreenRecoveryUI::GetLocale() const {
+@@ -1238,6 +1933,59 @@ std::string ScreenRecoveryUI::GetLocale() const {
    return locale_;
  }
  
@@ -11167,7 +11252,7 @@ index 0dcc4c6d..971b8375 100644
  void ScreenRecoveryUI::LoadAnimation() {
    std::unique_ptr<DIR, decltype(&closedir)> dir(opendir(Paths::Get().resource_dir().c_str()),
                                                  closedir);
-@@ -1279,6 +2025,10 @@ void ScreenRecoveryUI::LoadAnimation() {
+@@ -1279,6 +2027,10 @@ void ScreenRecoveryUI::LoadAnimation() {
  }
  
  void ScreenRecoveryUI::SetBackground(Icon icon) {
@@ -11178,7 +11263,7 @@ index 0dcc4c6d..971b8375 100644
    std::lock_guard<std::mutex> lg(updateMutex);
  
    current_icon_ = icon;
-@@ -1286,6 +2036,10 @@ void ScreenRecoveryUI::SetBackground(Icon icon) {
+@@ -1286,6 +2038,10 @@ void ScreenRecoveryUI::SetBackground(Icon icon) {
  }
  
  void ScreenRecoveryUI::SetProgressType(ProgressType type) {
@@ -11189,7 +11274,7 @@ index 0dcc4c6d..971b8375 100644
    std::lock_guard<std::mutex> lg(updateMutex);
    if (progressBarType != type) {
      progressBarType = type;
-@@ -1297,6 +2051,10 @@ void ScreenRecoveryUI::SetProgressType(ProgressType type) {
+@@ -1297,6 +2053,10 @@ void ScreenRecoveryUI::SetProgressType(ProgressType type) {
  }
  
  void ScreenRecoveryUI::ShowProgress(float portion, float seconds) {
@@ -11200,7 +11285,7 @@ index 0dcc4c6d..971b8375 100644
    std::lock_guard<std::mutex> lg(updateMutex);
    progressBarType = DETERMINATE;
    progressScopeStart += progressScopeSize;
-@@ -1308,12 +2066,16 @@ void ScreenRecoveryUI::ShowProgress(float portion, float seconds) {
+@@ -1308,12 +2068,16 @@ void ScreenRecoveryUI::ShowProgress(float portion, float seconds) {
  }
  
  void ScreenRecoveryUI::SetProgress(float fraction) {
@@ -11218,7 +11303,7 @@ index 0dcc4c6d..971b8375 100644
      float scale = width * progressScopeSize;
      if ((int)(progress * scale) != (int)(fraction * scale)) {
        progress = fraction;
-@@ -1323,6 +2085,10 @@ void ScreenRecoveryUI::SetProgress(float fraction) {
+@@ -1323,6 +2087,10 @@ void ScreenRecoveryUI::SetProgress(float fraction) {
  }
  
  void ScreenRecoveryUI::SetStage(int current, int max) {
@@ -11229,7 +11314,7 @@ index 0dcc4c6d..971b8375 100644
    std::lock_guard<std::mutex> lg(updateMutex);
    stage = current;
    max_stage = max;
-@@ -1335,6 +2101,10 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
+@@ -1335,6 +2103,10 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
    if (copy_to_stdout) {
      fputs(str.c_str(), stdout);
    }
@@ -11240,7 +11325,7 @@ index 0dcc4c6d..971b8375 100644
  
    std::lock_guard<std::mutex> lg(updateMutex);
    if (text_rows_ > 0 && text_cols_ > 0) {
-@@ -1347,7 +2117,10 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
+@@ -1347,7 +2119,10 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
        if (*ptr != '\n') text_[text_row_][text_col_++] = *ptr;
      }
      text_[text_row_][text_col_] = '\0';
@@ -11252,7 +11337,7 @@ index 0dcc4c6d..971b8375 100644
    }
  }
  
-@@ -1383,6 +2156,489 @@ void ScreenRecoveryUI::ClearText() {
+@@ -1383,6 +2158,489 @@ void ScreenRecoveryUI::ClearText() {
    }
  }
  
@@ -11742,7 +11827,7 @@ index 0dcc4c6d..971b8375 100644
  void ScreenRecoveryUI::ShowFile(FILE* fp) {
    std::vector<off_t> offsets;
    offsets.push_back(ftello(fp));
-@@ -1394,9 +2650,11 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1394,9 +2652,11 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
    bool show_prompt = false;
    while (true) {
      if (show_prompt) {
@@ -11757,7 +11842,7 @@ index 0dcc4c6d..971b8375 100644
        Redraw();
        while (show_prompt) {
          show_prompt = false;
-@@ -1406,16 +2664,25 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1406,16 +2666,25 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
              return;
            }
          }
@@ -11789,7 +11874,7 @@ index 0dcc4c6d..971b8375 100644
            if (offsets.size() <= 1) {
              show_prompt = true;
            } else {
-@@ -1424,9 +2691,12 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1424,9 +2693,12 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
            }
          } else {
            if (feof(fp)) {
@@ -11804,7 +11889,7 @@ index 0dcc4c6d..971b8375 100644
          }
        }
        ClearText();
-@@ -1445,13 +2715,208 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+@@ -1445,13 +2717,208 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
    }
  }
  
@@ -12013,7 +12098,7 @@ index 0dcc4c6d..971b8375 100644
    char** old_text = text_;
    size_t old_text_col = text_col_;
    size_t old_text_row = text_row_;
-@@ -1509,40 +2974,48 @@ int ScreenRecoveryUI::SelectMenu(int sel) {
+@@ -1509,40 +2976,48 @@ int ScreenRecoveryUI::SelectMenu(int sel) {
    return sel;
  }
  
@@ -12079,7 +12164,7 @@ index 0dcc4c6d..971b8375 100644
        // Back arrow hitbox
        const static int logo_width = gr_get_width(lineage_logo_.get());
        const static int logo_height = gr_get_height(lineage_logo_.get());
-@@ -1552,8 +3025,11 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
+@@ -1552,8 +3027,11 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
        const static int icon_x = centered_x / 2 - icon_w / 2;
        const static int icon_y = margin_height_ + logo_height / 2 - icon_h / 2;
  
@@ -12093,7 +12178,7 @@ index 0dcc4c6d..971b8375 100644
          return Device::kGoBack;
        }
      }
-@@ -1561,8 +3037,16 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
+@@ -1561,8 +3039,16 @@ int ScreenRecoveryUI::SelectMenu(const Point& p) {
      const int menu_item_height = MenuItemHeight();
      const int menu_item_height_with_spacing = menu_item_height + MenuItemSpacing();
  
@@ -12111,7 +12196,7 @@ index 0dcc4c6d..971b8375 100644
        int old_sel = menu_->selection();
        int relative_sel = (point.y() - menu_start_y_) / menu_item_height_with_spacing;
        int menu_item_start_y = menu_start_y_ + (relative_sel * menu_item_height_with_spacing);
-@@ -1750,6 +3234,15 @@ bool ScreenRecoveryUI::WasTextEverVisible() {
+@@ -1750,6 +3236,15 @@ bool ScreenRecoveryUI::WasTextEverVisible() {
  }
  
  void ScreenRecoveryUI::ShowText(bool visible) {
@@ -12127,7 +12212,7 @@ index 0dcc4c6d..971b8375 100644
    std::lock_guard<std::mutex> lg(updateMutex);
    show_text = visible;
    if (show_text) show_text_ever = true;
-@@ -1757,13 +3250,13 @@ void ScreenRecoveryUI::ShowText(bool visible) {
+@@ -1757,13 +3252,13 @@ void ScreenRecoveryUI::ShowText(bool visible) {
  }
  
  void ScreenRecoveryUI::Redraw() {
@@ -12143,6 +12228,14 @@ index 0dcc4c6d..971b8375 100644
    Redraw();
  }
  
+@@ -1788,6 +3283,7 @@ void ScreenRecoveryUI::SetLocale(const std::string& new_locale) {
+ }
+ 
+ int ScreenRecoveryUI::SetSwCallback(int code, int value) {
++  if (amethyst_) return 0;
+   if (!is_graphics_available) { return -1; }
+   if (code > SW_MAX) { return -1; }
+   if (code != SW_LID) { return 0; }
 diff --git a/recovery_ui/ui.cpp b/recovery_ui/ui.cpp
 index 18c44982..6500d89b 100644
 --- a/recovery_ui/ui.cpp
