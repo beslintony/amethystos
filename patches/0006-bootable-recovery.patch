@@ -1,8 +1,823 @@
 diff --git a/install/adb_install.cpp b/install/adb_install.cpp
-index 24b937b3..ae19e07c 100644
+index 24b937b3..365e86a2 100644
 --- a/install/adb_install.cpp
 +++ b/install/adb_install.cpp
-@@ -362,6 +362,11 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
+@@ -29,8 +29,13 @@
+ #include <unistd.h>
+ 
+ #include <atomic>
++#include <chrono>
++#include <condition_variable>
+ #include <functional>
+-#include <map>
++#include <mutex>
++#include <optional>
++#include <string>
++#include <thread>
+ #include <utility>
+ #include <vector>
+ 
+@@ -49,10 +54,10 @@
+ #include "recovery_ui/device.h"
+ #include "recovery_ui/ui.h"
+ 
+-// A CommandFunction returns a pair of (result, should_continue), which indicates the command
+-// execution result and whether it should proceed to the next iteration. The execution result will
+-// always be sent to the minadbd side.
+-using CommandFunction = std::function<std::pair<bool, bool>()>;
++namespace {
++
++constexpr int kAdbInstallTimeoutSec = 15;
++constexpr int kMinadbdCommandTimeoutMs = 300 * 1000;
+ 
+ static bool SetUsbConfig(const std::string& state) {
+   android::base::SetProperty("sys.usb.config", state);
+@@ -88,49 +93,308 @@ static bool WriteStatusToFd(MinadbdCommandStatus status, int fd) {
+   return true;
+ }
+ 
+-// Installs the package from FUSE. Returns the installation result and whether it should continue
+-// waiting for new commands.
+-static auto AdbInstallPackageHandler(Device* device, InstallResult* result) {
+-  // How long (in seconds) we wait for the package path to be ready. It doesn't need to be too long
+-  // because the minadbd service has already issued an install command. FUSE_SIDELOAD_HOST_PATHNAME
+-  // will start to exist once the host connects and starts serving a package. Poll for its
+-  // appearance. (Note that inotify doesn't work with FUSE.)
+-  auto ui = device->GetUI();
+-  constexpr int ADB_INSTALL_TIMEOUT = 15;
+-  bool should_continue = true;
+-  *result = INSTALL_ERROR;
+-  for (int i = 0; i < ADB_INSTALL_TIMEOUT; ++i) {
+-    struct stat st;
+-    if (stat(FUSE_SIDELOAD_HOST_PATHNAME, &st) != 0) {
+-      if (errno == ENOENT && i < ADB_INSTALL_TIMEOUT - 1) {
+-        sleep(1);
+-        continue;
+-      } else {
+-        should_continue = false;
+-        ui->Print("\nTimed out waiting for fuse to be ready.\n\n");
++enum class MinadbdEventKind {
++  kCommand,
++  kClosed,
++  kTimedOut,
++  kMalformed,
++  kIoError,
++};
++
++struct MinadbdEvent {
++  MinadbdEventKind kind = MinadbdEventKind::kClosed;
++  uint64_t sequence = 0;
++  MinadbdCommand command = MinadbdCommand::kError;
++};
++
++// Reader thread only reads/parses/publishes events. All execution, UI and
++// responses happen on the main/recovery thread.
++class MinadbdChannel {
++ public:
++  MinadbdChannel() = default;
++  ~MinadbdChannel() {
++    Close();
++  }
++
++  bool StartReader(android::base::unique_fd socket, RecoveryUI* ui, bool modern_controller) {
++    if (!socket.ok()) return false;
++    socket_ = std::move(socket);
++    ui_ = ui;
++    modern_wake_ = modern_controller;
++    {
++      std::lock_guard<std::mutex> lg(mutex_);
++      closing_ = false;
++      closed_ = false;
++      pending_.reset();
++      response_complete_ = false;
++      response_ok_ = false;
++      response_seq_ = 0;
++    }
++    reader_ = std::thread(&MinadbdChannel::ReaderLoop, this);
++    return true;
++  }
++
++  // Main thread only. Returns the pending event (command or terminal) if any.
++  std::optional<MinadbdEvent> TryTakeEvent() {
++    std::lock_guard<std::mutex> lg(mutex_);
++    if (!pending_.has_value()) return std::nullopt;
++    MinadbdEvent event = *pending_;
++    pending_.reset();
++    return event;
++  }
++
++  // Automated main path. timeout_ms < 0 waits indefinitely.
++  std::optional<MinadbdEvent> WaitForEvent(int timeout_ms) {
++    std::unique_lock<std::mutex> lk(mutex_);
++    auto has_event = [this]() { return pending_.has_value(); };
++    if (timeout_ms < 0) {
++      cv_.wait(lk, has_event);
++    } else if (!cv_.wait_for(lk, std::chrono::milliseconds(timeout_ms), has_event)) {
++      return std::nullopt;
++    }
++    MinadbdEvent event = *pending_;
++    pending_.reset();
++    return event;
++  }
++
++  // Main thread only. Writes the protocol response outside mutex_ and marks
++  // the active command response complete.
++  bool CompleteCommand(uint64_t sequence, bool result) {
++    int fd = -1;
++    {
++      std::lock_guard<std::mutex> lg(mutex_);
++      if (closing_ || socket_.get() < 0) return false;
++      fd = socket_.get();
++      response_seq_ = sequence;
++    }
++    const bool ok = WriteStatusToFd(result ? MinadbdCommandStatus::kSuccess
++                                           : MinadbdCommandStatus::kFailure,
++                                    fd);
++    {
++      std::lock_guard<std::mutex> lg(mutex_);
++      response_ok_ = ok;
++      response_complete_ = true;
++      response_seq_ = sequence;
++    }
++    response_cv_.notify_all();
++    return ok;
++  }
++
++  // Main thread only, idempotent. Closes the channel and joins the reader.
++  void Close() {
++    int fd = -1;
++    {
++      std::lock_guard<std::mutex> lg(mutex_);
++      if (closed_) return;
++      closing_ = true;
++      fd = socket_.get();
++      pending_.reset();
++      cv_.notify_all();
++      response_cv_.notify_all();
++    }
++    if (fd >= 0) shutdown(fd, SHUT_RDWR);
++    if (reader_.joinable()) reader_.join();
++    {
++      std::lock_guard<std::mutex> lg(mutex_);
++      socket_.reset();
++      closed_ = true;
++      closing_ = true;
++      response_complete_ = true;
++      response_cv_.notify_all();
++      cv_.notify_all();
++    }
++  }
++
++  bool IsClosed() const {
++    std::lock_guard<std::mutex> lg(mutex_);
++    return closed_;
++  }
++
++ private:
++  bool IsClosing() {
++    std::lock_guard<std::mutex> lg(mutex_);
++    return closing_;
++  }
++
++  void NotifyMain() {
++    if (ui_ == nullptr) return;
++    if (modern_wake_) {
++      ui_->NotifyPresentation();
++    } else {
++      ui_->CancelWaitKey();
++    }
++  }
++
++  void PublishEvent(MinadbdEvent event) {
++    {
++      std::lock_guard<std::mutex> lg(mutex_);
++      if (closing_) return;
++      pending_ = std::move(event);
++    }
++    cv_.notify_all();
++    NotifyMain();
++  }
++
++  void ReaderLoop() {
++    android::base::unique_fd epoll_fd(epoll_create1(O_CLOEXEC));
++    if (epoll_fd == -1) {
++      PLOG(ERROR) << "Failed to create epoll";
++      MinadbdEvent event;
++      event.kind = MinadbdEventKind::kIoError;
++      PublishEvent(event);
++      return;
++    }
++    const int socket_fd = socket_.get();
++    struct epoll_event ev = {};
++    ev.events = EPOLLIN | EPOLLHUP | EPOLLRDHUP;
++    ev.data.fd = socket_fd;
++    if (epoll_ctl(epoll_fd.get(), EPOLL_CTL_ADD, socket_fd, &ev) == -1) {
++      PLOG(ERROR) << "Failed to add socket fd to epoll";
++      MinadbdEvent event;
++      event.kind = MinadbdEventKind::kIoError;
++      PublishEvent(event);
++      return;
++    }
++
++    uint64_t sequence = 0;
++    while (!IsClosing()) {
++      struct epoll_event events[4];
++      int event_count = TEMP_FAILURE_RETRY(epoll_wait(epoll_fd.get(), events, 4,
++                                                     kMinadbdCommandTimeoutMs));
++      if (IsClosing()) break;
++      if (event_count == -1) {
++        PLOG(ERROR) << "Failed to wait for epoll events";
++        MinadbdEvent event;
++        event.kind = MinadbdEventKind::kIoError;
++        PublishEvent(event);
++        break;
++      }
++      if (event_count == 0) {
++        LOG(ERROR) << "Timeout waiting for messages from minadbd";
++        MinadbdEvent event;
++        event.kind = MinadbdEventKind::kTimedOut;
++        PublishEvent(event);
+         break;
+       }
+-    }
+-    ui->CancelWaitKey();
+ 
+-    auto package =
+-        Package::CreateFilePackage(FUSE_SIDELOAD_HOST_PATHNAME,
+-                                   std::bind(&RecoveryUI::SetProgress, ui, std::placeholders::_1));
+-    *result = InstallPackage(package.get(), FUSE_SIDELOAD_HOST_PATHNAME, false, 0, device);
+-    break;
++      bool handled_input = false;
++      for (int n = 0; n < event_count; ++n) {
++        if (events[n].events & EPOLLIN) {
++          handled_input = true;
++          char buffer[kMinadbdMessageSize];
++          if (!android::base::ReadFully(socket_fd, buffer, kMinadbdMessageSize)) {
++            MinadbdEvent event;
++            event.kind = MinadbdEventKind::kClosed;
++            if (!IsClosing()) PublishEvent(event);
++            return;
++          }
++          std::string message(buffer, buffer + kMinadbdMessageSize);
++          auto command = ParseMinadbdCommand(message);
++          if (command == MinadbdCommand::kError) {
++            MinadbdEvent event;
++            event.kind = MinadbdEventKind::kMalformed;
++            PublishEvent(event);
++            return;
++          }
++
++          {
++            std::lock_guard<std::mutex> lg(mutex_);
++            response_complete_ = false;
++            response_ok_ = false;
++            response_seq_ = 0;
++          }
++          ++sequence;
++          MinadbdEvent event;
++          event.kind = MinadbdEventKind::kCommand;
++          event.sequence = sequence;
++          event.command = command;
++          PublishEvent(event);
++
++          // Preserve one-outstanding-command behavior: never read the next
++          // message until main has completed this command's response.
++          {
++            std::unique_lock<std::mutex> lk(mutex_);
++            response_cv_.wait(lk, [this, sequence]() {
++              return closing_ || (response_complete_ && response_seq_ == sequence);
++            });
++            if (closing_) return;
++            if (!response_ok_) {
++              MinadbdEvent io_event;
++              io_event.kind = MinadbdEventKind::kIoError;
++              PublishEvent(io_event);
++              return;
++            }
++          }
++        }
++        if (events[n].events & (EPOLLHUP | EPOLLERR | EPOLLRDHUP)) {
++          if (!handled_input) {
++            MinadbdEvent event;
++            event.kind = MinadbdEventKind::kClosed;
++            if (!IsClosing()) PublishEvent(event);
++            return;
++          }
++        }
++      }
++    }
+   }
+ 
+-  // Calling stat() on this magic filename signals the FUSE to exit.
++  mutable std::mutex mutex_;
++  std::condition_variable cv_;
++  std::condition_variable response_cv_;
++  std::optional<MinadbdEvent> pending_;
++  bool response_complete_ = false;
++  bool response_ok_ = false;
++  uint64_t response_seq_ = 0;
++  bool closing_ = false;
++  bool closed_ = false;
++  android::base::unique_fd socket_;
++  std::thread reader_;
++  RecoveryUI* ui_ = nullptr;
++  bool modern_wake_ = false;
++};
++
++enum class SideloadState {
++  kWaitingForCommand,
++  kWaitingForFuse,
++  kInstalling,
++  kCompleting,
++  kCancelled,
++  kClosed,
++};
++
++struct SideloadSession {
++  MinadbdChannel channel;
++  pid_t minadbd_pid = -1;
++  SideloadState state = SideloadState::kWaitingForCommand;
++  std::optional<MinadbdEvent> active_command;
++  std::chrono::steady_clock::time_point fuse_deadline;
++  bool interactive = false;
++  bool rescue_mode = false;
++};
++
++void SignalFuseExit() {
+   struct stat st;
+   stat(FUSE_SIDELOAD_HOST_EXIT_PATHNAME, &st);
+-  return std::make_pair(*result == INSTALL_SUCCESS, should_continue);
+ }
+ 
+-static auto AdbRebootHandler(MinadbdCommand command, InstallResult* result,
+-                             Device::BuiltinAction* reboot_action) {
+-  // Use Device::REBOOT_{FASTBOOT,RECOVERY,RESCUE}, instead of the ones with ENTER_. This allows
+-  // rebooting back into fastboot/recovery/rescue mode through bootloader, which may use a newly
+-  // installed bootloader/recovery image.
++// Runs on the main thread; never called from the reader thread.
++InstallResult RunSideloadInstall(Device* device) {
++  auto ui = device->GetUI();
++  auto package = Package::CreateFilePackage(
++      FUSE_SIDELOAD_HOST_PATHNAME,
++      std::bind(&RecoveryUI::SetProgress, ui, std::placeholders::_1));
++  InstallResult result =
++      InstallPackage(package.get(), FUSE_SIDELOAD_HOST_PATHNAME, false, 0, device);
++  SignalFuseExit();
++  return result;
++}
++
++bool TryBeginSideloadInstall() {
++  struct stat st;
++  return stat(FUSE_SIDELOAD_HOST_PATHNAME, &st) == 0;
++}
++
++bool AdbRebootHandler(MinadbdCommand command, Device::BuiltinAction* reboot_action) {
+   switch (command) {
+     case MinadbdCommand::kRebootBootloader:
+       *reboot_action = Device::REBOOT_BOOTLOADER;
+@@ -149,137 +413,202 @@ static auto AdbRebootHandler(MinadbdCommand command, InstallResult* result,
+       *reboot_action = Device::REBOOT;
+       break;
+   }
+-  *result = INSTALL_REBOOT;
+-  return std::make_pair(true, false);
++  return true;
+ }
+ 
+-// Parses and executes the command from minadbd. Returns whether the caller should keep waiting for
+-// next command.
+-static bool HandleMessageFromMinadbd(int socket_fd,
+-                                     const std::map<MinadbdCommand, CommandFunction>& command_map) {
+-  char buffer[kMinadbdMessageSize];
+-  if (!android::base::ReadFully(socket_fd, buffer, kMinadbdMessageSize)) {
+-    PLOG(ERROR) << "Failed to read message from minadbd";
+-    return false;
+-  }
++struct CommandOutcome {
++  bool should_continue = true;
++  bool close_session = false;
++  bool unsupported = false;
++};
+ 
+-  std::string message(buffer, buffer + kMinadbdMessageSize);
+-  auto command_type = ParseMinadbdCommand(message);
+-  if (command_type == MinadbdCommand::kError) {
+-    return false;
++// Old-UI interactive helpers. The modern controller replaces this polling
++// loop with a Pump()-driven operation screen (handled in ApplyFromAdb).
++bool WaitForFuseWithLegacyCancelUi(Device* device, SideloadSession* session, bool* user_cancelled) {
++  auto ui = device->GetUI();
++  *user_cancelled = false;
++  if (TryBeginSideloadInstall()) return true;
++
++  std::mutex watch_mutex;
++  std::condition_variable watch_cv;
++  bool stop_watch = false;
++  bool fuse_ready = false;
++  bool fuse_timeout = false;
++
++  std::thread watcher([&]() {
++    {
++      std::unique_lock<std::mutex> lk(watch_mutex);
++      watch_cv.wait_for(lk, std::chrono::milliseconds(50), [&]() { return stop_watch; });
++      if (stop_watch) return;
++    }
++    for (int i = 0; i < kAdbInstallTimeoutSec; ++i) {
++      if (TryBeginSideloadInstall()) {
++        {
++          std::lock_guard<std::mutex> lg(watch_mutex);
++          fuse_ready = true;
++        }
++        if (session->interactive) ui->CancelWaitKey();
++        return;
++      }
++      if (i + 1 < kAdbInstallTimeoutSec) {
++        std::unique_lock<std::mutex> lk(watch_mutex);
++        watch_cv.wait_for(lk, std::chrono::milliseconds(100),
++                          [&]() { return stop_watch; });
++        if (stop_watch) return;
++      }
++    }
++    {
++      std::lock_guard<std::mutex> lg(watch_mutex);
++      fuse_timeout = true;
++    }
++    if (session->interactive) ui->CancelWaitKey();
++  });
++
++  auto handler = std::bind(&Device::HandleMenuKey, device, std::placeholders::_1,
++                           std::placeholders::_2);
++  const std::vector<std::string> headers{session->state == SideloadState::kInstalling
++                                              ? "ADB Sideload"
++                                              : "ADB Sideload"};
++  const std::vector<std::string> entries{"Cancel"};
++  bool done = false;
++  bool ready = false;
++  bool timed_out = false;
++  while (!done && session->state != SideloadState::kInstalling) {
++    size_t chosen = ui->ShowMenu(headers, entries, 0, true, handler);
++    if (chosen == static_cast<size_t>(Device::kDoSideload)) {
++      std::lock_guard<std::mutex> lg(watch_mutex);
++      if (fuse_ready) {
++        ready = true;
++        done = true;
++      } else if (fuse_timeout) {
++        timed_out = true;
++        done = true;
++      }
++    } else if (chosen == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED)) {
++      *user_cancelled = true;
++      done = true;
++    } else {
++      *user_cancelled = true;
++      done = true;
++    }
+   }
+-  if (!command_map.contains(command_type)) {
+-    LOG(ERROR) << "Unsupported command: "
+-               << android::base::get_unaligned<unsigned int>(
+-                      message.substr(strlen(kMinadbdCommandPrefix)).c_str());
+-    return false;
++  {
++    std::lock_guard<std::mutex> lg(watch_mutex);
++    stop_watch = true;
+   }
+-
+-  // We have received a valid command, execute the corresponding function.
+-  const auto& command_func = command_map.at(command_type);
+-  const auto [result, should_continue] = command_func();
+-  LOG(INFO) << "Command " << static_cast<uint32_t>(command_type) << " finished with " << result;
+-  if (!WriteStatusToFd(result ? MinadbdCommandStatus::kSuccess : MinadbdCommandStatus::kFailure,
+-                       socket_fd)) {
++  watch_cv.notify_all();
++  if (watcher.joinable()) watcher.join();
++  if (timed_out) {
++    auto ui = device->GetUI();
++    ui->Print("\nTimed out waiting for fuse to be ready.\n\n");
+     return false;
+   }
+-  return should_continue;
++  return ready;
+ }
+ 
+-// TODO(xunchang) add a wrapper function and kill the minadbd service there.
+-static void ListenAndExecuteMinadbdCommands(
+-    RecoveryUI* ui, pid_t minadbd_pid, android::base::unique_fd&& socket_fd,
+-    const std::map<MinadbdCommand, CommandFunction>& command_map) {
+-  android::base::unique_fd epoll_fd(epoll_create1(O_CLOEXEC));
+-  if (epoll_fd == -1) {
+-    PLOG(ERROR) << "Failed to create epoll";
+-    kill(minadbd_pid, SIGKILL);
+-    return;
+-  }
+-
+-  constexpr int EPOLL_MAX_EVENTS = 10;
+-  struct epoll_event ev = {};
+-  ev.events = EPOLLIN | EPOLLHUP;
+-  ev.data.fd = socket_fd.get();
+-  struct epoll_event events[EPOLL_MAX_EVENTS];
+-  if (epoll_ctl(epoll_fd.get(), EPOLL_CTL_ADD, socket_fd.get(), &ev) == -1) {
+-    PLOG(ERROR) << "Failed to add socket fd to epoll";
+-    kill(minadbd_pid, SIGKILL);
+-    return;
++bool WaitForFuseAutomated() {
++  const auto deadline =
++      std::chrono::steady_clock::now() + std::chrono::seconds(kAdbInstallTimeoutSec);
++  while (true) {
++    if (TryBeginSideloadInstall()) return true;
++    if (std::chrono::steady_clock::now() >= deadline) {
++      LOG(ERROR) << "Timed out waiting for the fuse-provided package.";
++      return false;
++    }
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+   }
++}
+ 
+-  // Set the timeout to be 300s when waiting for minadbd commands.
+-  constexpr int TIMEOUT_MILLIS = 300 * 1000;
+-  while (true) {
+-    // Reset the progress bar and the background image before each command.
+-    ui->SetProgressType(RecoveryUI::EMPTY);
+-    ui->SetBackground(RecoveryUI::NO_COMMAND);
+-
+-    // Poll for the status change of the socket_fd, and handle the message if the fd is ready to
+-    // read.
+-    int event_count =
+-        TEMP_FAILURE_RETRY(epoll_wait(epoll_fd.get(), events, EPOLL_MAX_EVENTS, TIMEOUT_MILLIS));
+-    if (event_count == -1) {
+-      PLOG(ERROR) << "Failed to wait for epoll events";
+-      kill(minadbd_pid, SIGKILL);
+-      return;
++// Executes one minadbd command on the main thread.
++CommandOutcome ExecuteMainCommand(Device* device, SideloadSession* session, MinadbdEvent event,
++                                  InstallResult* install_result,
++                                  Device::BuiltinAction* reboot_action) {
++  CommandOutcome outcome;
++  auto ui = device->GetUI();
++  const uint64_t seq = event.sequence;
++  switch (event.command) {
++    case MinadbdCommand::kInstall: {
++      session->active_command = event;
++      session->state = SideloadState::kWaitingForFuse;
++      bool ready = false;
++      if (session->interactive) {
++        bool cancelled = false;
++        ready = WaitForFuseWithLegacyCancelUi(device, session, &cancelled);
++        if (cancelled) {
++          session->state = SideloadState::kCancelled;
++          outcome.should_continue = false;
++          outcome.close_session = true;
++          return outcome;
++        }
++      } else {
++        ready = WaitForFuseAutomated();
++        if (!ready) {
++          ui->Print("\nTimed out waiting for fuse to be ready.\n\n");
++        }
++      }
++      if (!ready) {
++        session->channel.CompleteCommand(seq, false);
++        *install_result = INSTALL_ERROR;
++        session->state = SideloadState::kCompleting;
++        outcome.should_continue = false;
++        outcome.close_session = true;
++        return outcome;
++      }
++      session->state = SideloadState::kInstalling;
++      const InstallResult result = RunSideloadInstall(device);
++      *install_result = result;
++      const bool ok = result == INSTALL_SUCCESS;
++      session->channel.CompleteCommand(seq, ok);
++      session->state = SideloadState::kCompleting;
++      session->active_command.reset();
++      session->state = SideloadState::kWaitingForCommand;
++      return outcome;
+     }
+-    if (event_count == 0) {
+-      LOG(ERROR) << "Timeout waiting for messages from minadbd";
+-      kill(minadbd_pid, SIGKILL);
+-      return;
++    case MinadbdCommand::kRebootAndroid:
++    case MinadbdCommand::kRebootBootloader:
++    case MinadbdCommand::kRebootFastboot:
++    case MinadbdCommand::kRebootRecovery:
++    case MinadbdCommand::kRebootRescue: {
++      AdbRebootHandler(event.command, reboot_action);
++      *install_result = INSTALL_REBOOT;
++      session->channel.CompleteCommand(seq, true);
++      outcome.should_continue = false;
++      outcome.close_session = true;
++      return outcome;
+     }
+-
+-    for (int n = 0; n < event_count; n++) {
+-      if (events[n].events & EPOLLHUP) {
+-        LOG(INFO) << "Socket has been closed";
+-        kill(minadbd_pid, SIGKILL);
+-        return;
++    case MinadbdCommand::kWipeData: {
++      if (!session->rescue_mode) {
++        outcome.should_continue = false;
++        outcome.close_session = true;
++        outcome.unsupported = true;
++        return outcome;
+       }
+-      if (!HandleMessageFromMinadbd(socket_fd.get(), command_map)) {
+-        kill(minadbd_pid, SIGKILL);
+-        return;
++      const bool result = WipeData(device);
++      session->channel.CompleteCommand(seq, result);
++      return outcome;
++    }
++    case MinadbdCommand::kNoOp: {
++      if (!session->rescue_mode) {
++        outcome.should_continue = false;
++        outcome.close_session = true;
++        outcome.unsupported = true;
++        return outcome;
+       }
++      session->channel.CompleteCommand(seq, true);
++      return outcome;
+     }
++    default:
++      LOG(ERROR) << "Unsupported command: " << static_cast<uint32_t>(event.command);
++      outcome.should_continue = false;
++      outcome.close_session = true;
++      outcome.unsupported = true;
++      return outcome;
+   }
+ }
+ 
+-// Recovery starts minadbd service as a child process, and spawns another thread to listen for the
+-// message from minadbd through a socket pair. Here is an example to execute one command from adb
+-// host.
+-//  a. recovery                    b. listener thread               c. minadbd service
+-//
+-//  a1. create socket pair
+-//  a2. fork minadbd service
+-//                                                                c3. wait for the adb commands
+-//                                                                    from host
+-//                                                                c4. after receiving host commands:
+-//                                                                  1) set up pre-condition (i.e.
+-//                                                                     start fuse for adb sideload)
+-//                                                                  2) issue command through
+-//                                                                     socket.
+-//                                                                  3) wait for result
+-//  a5. start listener thread
+-//                               b6. listen for message from
+-//                                   minadbd in a loop.
+-//                               b7. After receiving a minadbd
+-//                                   command from socket
+-//                                 1) execute the command function
+-//                                 2) send the result back to
+-//                                    minadbd
+-//  ......
+-//                                                                 c8. exit upon receiving the
+-//                                                                     result
+-// a9.  wait for listener thread
+-//      to exit.
+-//
+-// a10. wait for minadbd to
+-//      exit
+-//                               b11. exit the listening loop
+-//
+-static void CreateMinadbdServiceAndExecuteCommands(
+-    Device* device, const std::map<MinadbdCommand, CommandFunction>& command_map,
+-    bool rescue_mode) {
++void CreateMinadbdServiceAndExecuteCommands(Device* device, bool rescue_mode,
++                                            Device::BuiltinAction* reboot_action,
++                                            InstallResult* install_result) {
+   signal(SIGPIPE, SIG_IGN);
+ 
+   android::base::unique_fd recovery_socket;
+@@ -315,34 +644,99 @@ static void CreateMinadbdServiceAndExecuteCommands(
+   // the usb state to be updated, which depends on sys.usb.ffs.ready=1 set in the adb daemon.
+   if (!SetUsbConfig("sideload")) {
+     LOG(ERROR) << "Failed to set usb config to sideload";
++    kill(child, SIGKILL);
++    waitpid(child, nullptr, 0);
++    signal(SIGPIPE, SIG_DFL);
+     return;
+   }
+ 
+   RecoveryUI* ui = device->GetUI();
+-  std::thread listener_thread(ListenAndExecuteMinadbdCommands, ui, child,
+-                              std::move(recovery_socket), std::ref(command_map));
+-
+-  if (ui->IsTextVisible()) {
+-    std::vector<std::string> headers{ rescue_mode ? "Rescue mode" : "ADB Sideload" };
+-    std::vector<std::string> entries{ "Cancel" };
+-    size_t chosen_item = ui->ShowMenu(
+-        headers, entries, 0, true,
+-        std::bind(&Device::HandleMenuKey, device, std::placeholders::_1, std::placeholders::_2));
+-
+-    if (chosen_item != Device::kDoSideload) {
+-      // Kill minadbd if 'cancel' was selected, to abort sideload.
+-      kill(child, SIGKILL);
+-    }
++  SideloadSession session;
++  session.minadbd_pid = child;
++  session.interactive = ui->IsTextVisible();
++  session.rescue_mode = rescue_mode;
++  if (session.interactive) {
++    session.state = SideloadState::kWaitingForCommand;
++  }
++  if (!session.channel.StartReader(std::move(recovery_socket),
++                                   session.interactive ? ui : nullptr,
++                                   false /* modern controller hooked in later phase */)) {
++    LOG(ERROR) << "Failed to start minadbd reader";
++    kill(child, SIGKILL);
++    waitpid(child, nullptr, 0);
++    signal(SIGPIPE, SIG_DFL);
++    return;
+   }
+ 
+-  if (listener_thread.joinable()) {
+-    listener_thread.join();
++  auto handler = std::bind(&Device::HandleMenuKey, device, std::placeholders::_1,
++                           std::placeholders::_2);
++  const std::vector<std::string> menu_headers{rescue_mode ? "Rescue mode" : "ADB Sideload"};
++  const std::vector<std::string> menu_entries{"Cancel"};
++
++  bool done = false;
++  while (!done) {
++    if (session.interactive) {
++      // First show the waiting menu; the reader wakes it via CancelWaitKey
++      // when a command/terminal event is available.
++      auto event = session.channel.TryTakeEvent();
++      if (!event.has_value()) {
++        size_t chosen = ui->ShowMenu(menu_headers, menu_entries, 0, true, handler);
++        if (chosen == static_cast<size_t>(Device::kDoSideload)) {
++          event = session.channel.TryTakeEvent();
++        } else {
++          // User cancelled / interrupted with no command active.
++          session.state = SideloadState::kCancelled;
++          SignalFuseExit();
++          done = true;
++          break;
++        }
++      }
++      if (!event.has_value()) continue;
++      if (event->kind != MinadbdEventKind::kCommand) {
++        if (event->kind == MinadbdEventKind::kTimedOut) {
++          LOG(ERROR) << "Timeout waiting for messages from minadbd";
++          ui->Print("\nTimed out waiting for ADB sideload command.\n");
++        } else if (event->kind == MinadbdEventKind::kMalformed) {
++          LOG(ERROR) << "Malformed command from minadbd";
++        } else if (event->kind == MinadbdEventKind::kIoError) {
++          LOG(ERROR) << "I/O error from minadbd socket";
++        }
++        done = true;
++        break;
++      }
++      CommandOutcome outcome =
++          ExecuteMainCommand(device, &session, *event, install_result, reboot_action);
++      if (!outcome.should_continue) {
++        done = true;
++        break;
++      }
++    } else {
++      auto event = session.channel.WaitForEvent(-1);
++      if (!event.has_value()) break;
++      if (event->kind != MinadbdEventKind::kCommand) {
++        if (event->kind == MinadbdEventKind::kTimedOut) {
++          LOG(ERROR) << "Timeout waiting for messages from minadbd";
++        } else if (event->kind == MinadbdEventKind::kMalformed) {
++          LOG(ERROR) << "Malformed command from minadbd";
++        } else if (event->kind == MinadbdEventKind::kIoError) {
++          LOG(ERROR) << "I/O error from minadbd socket";
++        }
++        break;
++      }
++      CommandOutcome outcome =
++          ExecuteMainCommand(device, &session, *event, install_result, reboot_action);
++      if (!outcome.should_continue) break;
++    }
+   }
+ 
+-  int status;
++  session.channel.Close();
++  SignalFuseExit();
++  kill(child, SIGKILL);
++  int status = 0;
+   waitpid(child, &status, 0);
++  session.state = SideloadState::kClosed;
+   if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+-    if (WEXITSTATUS(status) == MinadbdErrorCode::kMinadbdAdbVersionError) {
++    if (WIFEXITED(status) && WEXITSTATUS(status) == MinadbdErrorCode::kMinadbdAdbVersionError) {
+       LOG(ERROR) << "\nYou need adb 1.0.32 or newer to sideload\nto this device.\n";
+     } else if (!WIFSIGNALED(status)) {
+       LOG(ERROR) << "\n(adbd status " << WEXITSTATUS(status) << ")";
+@@ -352,6 +746,8 @@ static void CreateMinadbdServiceAndExecuteCommands(
+   signal(SIGPIPE, SIG_DFL);
+ }
+ 
++}  // namespace
++
+ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinAction* reboot_action) {
+   // Save the usb state to restore after the sideload operation.
+   std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
+@@ -362,38 +758,23 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
    }
  
    RecoveryUI* ui = device->GetUI();
@@ -13,7 +828,40 @@ index 24b937b3..ae19e07c 100644
 +      rescue_mode ? "Waiting for rescue commands" : "Run: adb sideload <zip>");
  
    InstallResult install_result = INSTALL_NONE;
-   std::map<MinadbdCommand, CommandFunction> command_map{
+-  std::map<MinadbdCommand, CommandFunction> command_map{
+-    { MinadbdCommand::kInstall, std::bind(&AdbInstallPackageHandler, device, &install_result) },
+-    { MinadbdCommand::kRebootAndroid, std::bind(&AdbRebootHandler, MinadbdCommand::kRebootAndroid,
+-                                                &install_result, reboot_action) },
+-    { MinadbdCommand::kRebootBootloader,
+-      std::bind(&AdbRebootHandler, MinadbdCommand::kRebootBootloader, &install_result,
+-                reboot_action) },
+-    { MinadbdCommand::kRebootFastboot, std::bind(&AdbRebootHandler, MinadbdCommand::kRebootFastboot,
+-                                                 &install_result, reboot_action) },
+-    { MinadbdCommand::kRebootRecovery, std::bind(&AdbRebootHandler, MinadbdCommand::kRebootRecovery,
+-                                                 &install_result, reboot_action) },
+-    { MinadbdCommand::kRebootRescue,
+-      std::bind(&AdbRebootHandler, MinadbdCommand::kRebootRescue, &install_result, reboot_action) },
+-  };
+ 
+   if (!rescue_mode) {
+     ui->Print(
+         "\n\nNow send the package you want to apply\n"
+         "to the device with \"adb sideload <filename>\"...\n");
+   } else {
+-    command_map.emplace(MinadbdCommand::kWipeData, [&device]() {
+-      bool result = WipeData(device);
+-      return std::make_pair(result, true);
+-    });
+-    command_map.emplace(MinadbdCommand::kNoOp, []() { return std::make_pair(true, true); });
+-
+     ui->Print("\n\nWaiting for rescue commands...\n");
+   }
+ 
+-  CreateMinadbdServiceAndExecuteCommands(device, command_map, rescue_mode);
++  CreateMinadbdServiceAndExecuteCommands(device, rescue_mode, reboot_action, &install_result);
+ 
+   // Clean up before switching to the older state, for example setting the state
+   // to none sets sys/class/android_usb/android0/enable to 0.
 diff --git a/install/install.cpp b/install/install.cpp
 index 2e8b7655..cb7ee481 100644
 --- a/install/install.cpp
