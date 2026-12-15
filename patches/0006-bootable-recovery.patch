@@ -1458,7 +1458,7 @@ index 183a015e..73be6726 100644
  void gr_fb_blank(bool blank, int index);
  bool gr_has_multiple_connectors();
 diff --git a/recovery.cpp b/recovery.cpp
-index 44c7261f..b2ba8749 100644
+index 44c7261f..93698579 100644
 --- a/recovery.cpp
 +++ b/recovery.cpp
 @@ -16,24 +16,43 @@
@@ -3910,7 +3910,7 @@ index 44c7261f..b2ba8749 100644
 +        if (!ConfirmDestructive(
 +                device, "Switch active slot?",
 +                "Switch from " + current + " to " + target_suffix + ".",
-+                {"The device will reboot after the slot changes.",
++                {"The device will reboot to recovery on the new slot.",
 +                 "The selected slot may not boot."},
 +                "Slide to switch")) {
 +          break;
@@ -3940,10 +3940,10 @@ index 44c7261f..b2ba8749 100644
 +          ShowInfoDialog(device, {"Slot switch failed", result.errMsg});
 +          break;
 +        }
-+        ui->Print("Switched active slot to _%c. Rebooting...\n", target ? 'b' : 'a');
++        ui->Print("Switched active slot to _%c. Rebooting to recovery...\n", target ? 'b' : 'a');
 +        EndOperationScreen(ui, op, RecoveryUI::OperationStatus::SUCCESS,
-+                           "Active slot changed; rebooting...");
-+        return Device::REBOOT;
++                           "Active slot changed; rebooting to recovery...");
++        return Device::REBOOT_RECOVERY;
 +      }
 +
 +      case Device::SAVE_RECOVERY_LOG: {
