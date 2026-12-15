@@ -1673,7 +1673,7 @@ index 3dc4c400..d5882f86 100644
      if (fastboot) {
        device->PreFastboot();
 diff --git a/recovery_ui/Android.bp b/recovery_ui/Android.bp
-index 2821a98c..1e4ed22f 100644
+index 2821a98c..7b65c18f 100644
 --- a/recovery_ui/Android.bp
 +++ b/recovery_ui/Android.bp
 @@ -21,6 +21,23 @@ package {
@@ -1700,6 +1700,14 @@ index 2821a98c..1e4ed22f 100644
  cc_library {
      name: "librecovery_ui",
      recovery_available: true,
+@@ -43,6 +60,7 @@ cc_library {
+     export_include_dirs: ["include"],
+ 
+     static_libs: [
++        "libamethyst_ui_core",
+         "libbatterymonitor",
+         "libhealthloop",
+         "libminui",
 diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
 index db357d72..fb211aa9 100644
 --- a/recovery_ui/device.cpp
@@ -1973,7 +1981,7 @@ index 00000000..14d088f8
 +// empty components, NUL and overlong components/path).
 +FileResult<std::string> NormalizeFileRelativePath(const std::string& path);
 diff --git a/recovery_ui/include/recovery_ui/screen_ui.h b/recovery_ui/include/recovery_ui/screen_ui.h
-index 32990fb3..541cbb79 100644
+index 32990fb3..145fcc21 100644
 --- a/recovery_ui/include/recovery_ui/screen_ui.h
 +++ b/recovery_ui/include/recovery_ui/screen_ui.h
 @@ -24,6 +24,7 @@
@@ -2055,9 +2063,12 @@ index 32990fb3..541cbb79 100644
  
   private:
    const DrawInterface& wrappee_;
-@@ -310,6 +347,15 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+@@ -309,7 +346,18 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+   void SetStage(int current, int max) override;
  
    // text log
++  using RecoveryUI::ShowMenu;
++
    void ShowText(bool visible) override;
 +
 +  // AmethystOS: overrides for status strip + battery snapshot (non-blocking).
@@ -2071,7 +2082,7 @@ index 32990fb3..541cbb79 100644
    bool IsTextVisible() override;
    bool WasTextEverVisible() override;
  
-@@ -318,6 +364,11 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+@@ -318,6 +366,11 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
    void PrintOnScreenOnly(const char* fmt, ...) override __printflike(2, 3);
    void ShowFile(const std::string& filename) override;
  
@@ -2083,7 +2094,7 @@ index 32990fb3..541cbb79 100644
    // menu display
    size_t ShowMenu(const std::vector<std::string>& headers, const std::vector<std::string>& items,
                    size_t initial_selection, bool menu_only,
-@@ -406,6 +457,24 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+@@ -406,6 +459,24 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
    virtual void draw_background_locked();
    virtual void draw_battery_capacity_locked();
    virtual void draw_foreground_locked();
@@ -2108,7 +2119,7 @@ index 32990fb3..541cbb79 100644
    virtual void draw_screen_locked();
    virtual void draw_menu_and_text_buffer_locked(const std::vector<std::string>& help_message);
    virtual void update_screen_locked();
-@@ -418,6 +487,8 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+@@ -418,6 +489,8 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
    void ProgressThreadLoop();
  
    virtual void ShowFile(FILE*);
@@ -2117,7 +2128,7 @@ index 32990fb3..541cbb79 100644
    virtual void PrintV(const char*, bool, va_list);
    void PutChar(char);
    void ClearText();
-@@ -460,6 +531,11 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+@@ -460,6 +533,11 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
  
    std::unique_ptr<MenuDrawFunctions> menu_draw_funcs_;
  
@@ -2129,7 +2140,7 @@ index 32990fb3..541cbb79 100644
    // The layout to use.
    int layout_;
  
-@@ -518,6 +594,13 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+@@ -518,6 +596,13 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
    std::unique_ptr<Menu> menu_;
    int menu_start_y_;
  
@@ -2143,50 +2154,181 @@ index 32990fb3..541cbb79 100644
    // An alternate text screen, swapped with 'text_' when we're viewing a log file.
    char** file_viewer_text_;
  
+diff --git a/recovery_ui/include/recovery_ui/stub_ui.h b/recovery_ui/include/recovery_ui/stub_ui.h
+index 838f2fa4..b1ee6bc7 100644
+--- a/recovery_ui/include/recovery_ui/stub_ui.h
++++ b/recovery_ui/include/recovery_ui/stub_ui.h
+@@ -61,6 +61,8 @@ class StubRecoveryUI : public RecoveryUI {
+   void ShowFile(const std::string& /* filename */) override {}
+ 
+   // menu display
++  using RecoveryUI::ShowMenu;
++
+   size_t ShowMenu(const std::vector<std::string>& /* headers */,
+                   const std::vector<std::string>& /* items */, size_t /* initial_selection */,
+                   bool /* menu_only */,
 diff --git a/recovery_ui/include/recovery_ui/ui.h b/recovery_ui/include/recovery_ui/ui.h
-index 1ed0a4ef..6875efd4 100644
+index 1ed0a4ef..1424a75b 100644
 --- a/recovery_ui/include/recovery_ui/ui.h
 +++ b/recovery_ui/include/recovery_ui/ui.h
-@@ -122,6 +122,13 @@ class RecoveryUI {
-     explicit InputEvent(int key) : type_(EventType::KEY), evt_({ key }) {}
+@@ -20,15 +20,22 @@
+ 
+ #include <linux/input.h>  // KEY_MAX
+ 
++#include <array>
+ #include <atomic>
++#include <chrono>
+ #include <condition_variable>
++#include <cstdint>
+ #include <functional>
+ #include <mutex>
++#include <optional>
+ #include <string>
+ #include <thread>
+ #include <vector>
+ 
++#include "recovery_ui/ui_types.h"
++
+ class Device;
++class AmethystUiController;
+ 
+ static constexpr const char* DEFAULT_LOCALE = "en-US";
+ 
+@@ -112,6 +119,19 @@ class RecoveryUI {
+     TOUCH,
+   };
+ 
++  enum class TouchPhase {
++    kDown,
++    kMove,
++    kUp,
++    kCancel,
++  };
++
++  enum class KeyPhase {
++    kLegacyRelease,
++    kDown,
++    kUp,
++  };
++
+   class InputEvent {
+    public:
+     InputEvent() : type_(EventType::EXTRA), evt_({ 0 }) {
+@@ -119,9 +139,35 @@ class RecoveryUI {
+     }
+     explicit InputEvent(EventType type, KeyError key)
+         : type_(type), evt_({ static_cast<int>(key) }) {}
+-    explicit InputEvent(int key) : type_(EventType::KEY), evt_({ key }) {}
++    explicit InputEvent(int key)
++        : type_(EventType::KEY), evt_({ key }), key_phase_(KeyPhase::kLegacyRelease) {}
++    InputEvent(int key, KeyPhase phase, int64_t monotonic_ms = 0)
++        : type_(EventType::KEY),
++          evt_({ key }),
++          key_phase_(phase),
++          monotonic_ms_(monotonic_ms) {}
      explicit InputEvent(const Point& pos) : type_(EventType::TOUCH), evt_({ 0 }) {
        evt_.pos = pos;
 +      touch_start_ = pos;
++      touch_phase_ = TouchPhase::kUp;
 +    }
 +    // AmethystOS: carry the press position with release events so gesture
 +    // dialogs don't race the input thread's touch_start_ member.
 +    InputEvent(const Point& pos, const Point& start)
 +        : type_(EventType::TOUCH), evt_({ 0 }), touch_start_(start) {
 +      evt_.pos = pos;
++      touch_phase_ = TouchPhase::kUp;
++    }
++    InputEvent(const Point& pos, const Point& start, TouchPhase phase, uint64_t gesture_id = 0,
++               uint64_t input_epoch = 0, int64_t monotonic_ms = 0)
++        : type_(EventType::TOUCH),
++          evt_({ 0 }),
++          touch_start_(start),
++          touch_phase_(phase),
++          gesture_id_(gesture_id),
++          input_epoch_(input_epoch),
++          monotonic_ms_(monotonic_ms) {
++      evt_.pos = pos;
      }
  
      EventType type() const {
-@@ -133,6 +140,9 @@ class RecoveryUI {
+@@ -133,6 +179,24 @@ class RecoveryUI {
      const Point& pos() const {
        return evt_.pos;
      }
 +    const Point& touch_start() const {
 +      return touch_start_;
 +    }
++    TouchPhase touch_phase() const {
++      return touch_phase_;
++    }
++    KeyPhase key_phase() const {
++      return key_phase_;
++    }
++    uint64_t gesture_id() const {
++      return gesture_id_;
++    }
++    uint64_t input_epoch() const {
++      return input_epoch_;
++    }
++    int64_t monotonic_time_ms() const {
++      return monotonic_ms_;
++    }
  
     private:
      EventType type_;
-@@ -140,6 +150,7 @@ class RecoveryUI {
+@@ -140,6 +204,24 @@ class RecoveryUI {
        int key;
        Point pos;
      } evt_;
 +    Point touch_start_;
++    TouchPhase touch_phase_ = TouchPhase::kUp;
++    KeyPhase key_phase_ = KeyPhase::kLegacyRelease;
++    uint64_t gesture_id_ = 0;
++    uint64_t input_epoch_ = 0;
++    int64_t monotonic_ms_ = 0;
++  };
++
++  enum class InputWaitStatus {
++    kEvent,
++    kTimeout,
++    kInterrupted,
++    kPresentation,
++  };
++
++  struct InputWaitResult {
++    InputWaitStatus status = InputWaitStatus::kTimeout;
++    InputEvent event;  // Valid only for kEvent.
    };
  
    RecoveryUI();
-@@ -219,6 +230,35 @@ class RecoveryUI {
+@@ -219,8 +301,57 @@ class RecoveryUI {
    // Returns true if it supports touch inputs.
    virtual bool HasTouchScreen() const;
  
+-  // Erases any queued-up keys.
 +  // AmethystOS: bounded operation-status strip state (default no-op keeps
 +  // Stub/Wear/external UIs source-compatible).
 +  enum class OperationStatus { IDLE, RUNNING, SUCCESS, ERROR };
 +  virtual void SetOperationStatus(OperationStatus, const std::string&) {}
++
++  // --- AmethystOS typed UI API -------------------------------------------
++  // Default implementations adapt to the legacy virtual methods above, so
++  // Stub/Wear/Ethernet/VR and external UIs remain source-compatible.
++  virtual MenuResult ShowMenu(const MenuSpec& spec);
++  virtual ConfirmResult Confirm(const ConfirmSpec& spec);
++  virtual MessageResult ShowMessage(const MessageSpec& spec);
++  virtual DocumentResult ShowDocument(const DocumentSpec& spec);
++
++  // Operation API: main thread begins; any thread may publish updates.
++  virtual OperationHandle BeginOperation(const OperationSpec& spec);
++  virtual bool UpdateOperation(OperationId id, const OperationUpdate& update);
++  virtual void EndOperation(OperationStatus status, const std::string& message);
++  virtual void EndOperation(OperationId id, OperationStatus status, const std::string& message);
++
++  // Thread-safe coalesced wake used by state producers.
++  void NotifyPresentation();
++  // Idempotent input thread shutdown; base destructor calls it too.
++  void StopInput();
 +
 +  // AmethystOS: slide-to-confirm dialog. Default returns false (no touch
 +  // slider); ScreenRecoveryUI overrides with the real gesture dialog.
@@ -2212,19 +2354,42 @@ index 1ed0a4ef..6875efd4 100644
 +    return false;
 +  }
 +
-   // Erases any queued-up keys.
++  // Erases any queued-up keys/touch and advances the input epoch.
    virtual void FlushKeys();
++  virtual void FlushInput();
  
-@@ -311,7 +351,7 @@ class RecoveryUI {
+   // Called on each key press, even while operations are in progress. Return value indicates whether
+   // an immediate operation should be triggered (toggling the display, rebooting the device), or if
+@@ -310,8 +441,21 @@ class RecoveryUI {
+   }
  
   protected:
++  friend class AmethystUiController;
++
    void EnqueueKey(int key_code);
 -  void EnqueueTouch(const Point& pos);
 +  void EnqueueTouch(const Point& pos, const Point& start);
++
++  // Controller/pump wait entry point. Main thread only.
++  InputWaitResult WaitInputEventFor(std::optional<std::chrono::steady_clock::duration> timeout);
++
++  // Must be configured before RecoveryUI::Init starts the input thread.
++  void SetRawInputEnabled(bool enabled) {
++    raw_input_enabled_ = enabled;
++  }
++  bool RawInputEnabled() const {
++    return raw_input_enabled_;
++  }
  
    // The normal and dimmed brightness percentages (default: 50 and 25, which means 50% and 25% of
    // the max_brightness). Because the absolute values may vary across devices. These two values can
-@@ -328,6 +368,10 @@ class RecoveryUI {
+@@ -324,10 +468,16 @@ class RecoveryUI {
+   // Whether we should listen for touch inputs (default: true).
+   bool touch_screen_allowed_;
+ 
++  bool raw_input_enabled_ = false;
++
+   bool fastbootd_logo_enabled_;
  
    bool sideload_auto_reboot_;
  
@@ -2235,6 +2400,96 @@ index 1ed0a4ef..6875efd4 100644
   private:
    enum class ScreensaverState {
      DISABLED,
+@@ -349,8 +499,27 @@ class RecoveryUI {
+   void OnTouchTrack();
+   void OnTouchRelease();
+   int OnInputEvent(int fd, uint32_t epevents);
++  bool OnRawInputEvent(const input_event& ev, int fd);
++  void HandleRawKey(int key_code, int value);
++  void EmitRawTouch(TouchPhase phase, const Point& pos, int64_t now_ms,
++                    bool coalesce);
++  bool EnqueueRawEvent(const InputEvent& event, bool is_move);
++  uint64_t CurrentInputEpoch();
++  Point MapRawTouchToLogical(int value_x, int value_y) const;
+   void ProcessKey(int key_code, int updown);
+-  void TimeKey(int key_code, int count);
++  void ScheduleKeyTimer(int key_code, int count);
++  void KeyTimerLoop();
++  void StartKeyTimer();
++  void StopKeyTimer();
++
++  struct RawTouchSlot {
++    bool active = false;
++    bool has_x = false;
++    bool has_y = false;
++    int tracking_id = -1;
++    int x = 0;
++    int y = 0;
++  };
+ 
+   bool InitScreensaver();
+   void SetScreensaverState(ScreensaverState state);
+@@ -360,9 +529,13 @@ class RecoveryUI {
+   // Key event input queue
+   std::mutex event_queue_mutex;
+   std::condition_variable event_queue_cond;
++  std::condition_variable event_queue_space_cond;
+   bool key_interrupted_;
++  bool presentation_pending_ = false;
++  uint64_t input_epoch_ = 1;
+   InputEvent event_queue[256];
+   int event_queue_len;
++  std::array<bool, KEY_MAX + 1> suppressed_keys_{};
+ 
+   // key press events
+   std::mutex key_press_mutex;
+@@ -396,6 +569,7 @@ class RecoveryUI {
+   bool touch_saw_x_;
+   bool touch_saw_y_;
+   bool touch_reported_;
++  bool touch_calibrated_ = false;
+   Point touch_pos_;
+   Point touch_start_;
+   Point touch_track_;
+@@ -404,8 +578,38 @@ class RecoveryUI {
+   std::vector<vkey_t> virtual_keys_;
+   bool is_bootreason_recovery_ui_;
+ 
++  // Raw modern touch decoder state (Protocol A/B, slot 0 primary).
++  RawTouchSlot raw_slots_[10];
++  int raw_slot_ = 0;
++  bool raw_btn_touch_ = false;
++  bool raw_primary_active_ = false;
++  int raw_start_x_ = 0;
++  int raw_start_y_ = 0;
++  int raw_last_x_ = 0;
++  int raw_last_y_ = 0;
++  uint64_t raw_gesture_id_ = 0;
++  std::atomic<bool> raw_touch_active_{ false };
++  std::atomic<bool> raw_touch_require_neutral_{ false };
++
+   std::thread input_thread_;
+   std::atomic<bool> input_thread_stopped_{ false };
++  std::atomic<bool> input_stop_in_progress_{ false };
++  int wake_fd_ = -1;
++
++  // Joinable legacy key long-press timer (no detached threads).
++  std::thread key_timer_thread_;
++  std::mutex key_timer_mutex_;
++  std::condition_variable key_timer_cv_;
++  bool key_timer_stop_ = false;
++  bool key_timer_pending_ = false;
++  int key_timer_key_ = -1;
++  int key_timer_count_ = 0;
++  std::chrono::steady_clock::time_point key_timer_deadline_{};
++
++  // Default legacy-UI operation adapter state.
++  std::mutex default_op_mutex_;
++  OperationId next_default_op_id_ = 1;
++  OperationId active_default_op_id_ = 0;
+ 
+   ScreensaverState screensaver_state_;
+ 
 diff --git a/recovery_ui/include/recovery_ui/ui_types.h b/recovery_ui/include/recovery_ui/ui_types.h
 new file mode 100644
 index 00000000..e104bfec
@@ -4847,18 +5102,61 @@ index 0dcc4c6d..be9991ba 100644
        int relative_sel = (point.y() - menu_start_y_) / menu_item_height_with_spacing;
        int menu_item_start_y = menu_start_y_ + (relative_sel * menu_item_height_with_spacing);
 diff --git a/recovery_ui/ui.cpp b/recovery_ui/ui.cpp
-index 18c44982..633da822 100644
+index 18c44982..6500d89b 100644
 --- a/recovery_ui/ui.cpp
 +++ b/recovery_ui/ui.cpp
-@@ -26,6 +26,7 @@
+@@ -21,13 +21,16 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/eventfd.h>
+ #include <sys/time.h>
+ #include <sys/types.h>
  #include <time.h>
  #include <unistd.h>
  
 +#include <algorithm>
  #include <chrono>
  #include <functional>
++#include <optional>
  #include <string>
-@@ -193,10 +194,25 @@ bool RecoveryUI::InitScreensaver() {
+ #include <thread>
+ 
+@@ -36,10 +39,12 @@
+ #include <android-base/parseint.h>
+ #include <android-base/properties.h>
+ #include <android-base/strings.h>
++#include <android-base/unique_fd.h>
+ #include <volume_manager/VolumeManager.h>
+ 
+ #include "minui/minui.h"
+ #include "otautil/sysutil.h"
++#include "recovery_ui/device.h"
+ 
+ using namespace std::chrono_literals;
+ 
+@@ -97,12 +102,15 @@ RecoveryUI::RecoveryUI()
+ }
+ 
+ RecoveryUI::~RecoveryUI() {
+-  ev_exit();
+-  input_thread_stopped_ = true;
+-  if (input_thread_.joinable()) {
+-    input_thread_.join();
+-  }
++  StopInput();
++}
++
++namespace {
++int64_t NowMonotonicMs() {
++  using namespace std::chrono;
++  return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+ }
++}  // namespace
+ 
+ void RecoveryUI::OnTouchDeviceDetected(int fd) {
+   char name[256];
+@@ -193,10 +201,25 @@ bool RecoveryUI::InitScreensaver() {
      return false;
    }
  
@@ -4888,7 +5186,78 @@ index 18c44982..633da822 100644
      PLOG(WARNING) << "Failed to set brightness";
      return false;
    }
-@@ -332,8 +348,9 @@ void RecoveryUI::OnTouchRelease() {
+@@ -235,10 +258,43 @@ bool RecoveryUI::Init(const std::string& /* locale */) {
+     LOG(INFO) << "Screensaver disabled";
+   }
+ 
+-  // Create a separate thread that handles input events.
++  if (raw_input_enabled_) {
++    int efd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
++    if (efd >= 0) {
++      if (ev_add_fd(android::base::unique_fd(efd), [](int fd, uint32_t) {
++            uint64_t value;
++            while (read(fd, &value, sizeof(value)) > 0) {
++            }
++            return 0;
++          }) == 0) {
++        wake_fd_ = efd;
++      }
++    }
++    ev_sync_key_state([this](int code, int value) {
++      if (value && code >= 0 && code <= KEY_MAX) {
++        {
++          std::lock_guard<std::mutex> lg(key_press_mutex);
++          key_pressed[code] = 1;
++        }
++        {
++          std::lock_guard<std::mutex> lg(event_queue_mutex);
++          suppressed_keys_[code] = true;
++        }
++      }
++      return 0;
++    });
++  }
++
++  if (!raw_input_enabled_) StartKeyTimer();
++
++  // Create a separate thread that handles input events. Modern mode blocks in
++  // epoll until an input event or the shutdown eventfd; legacy keeps the
++  // historical 500 ms timeout.
+   input_thread_ = std::thread([this]() {
+     while (!this->input_thread_stopped_) {
+-      if (!ev_wait(500)) {
++      const int rc = ev_wait(this->raw_input_enabled_ ? -1 : 500);
++      if (this->input_thread_stopped_) break;
++      if (rc == 0) {
+         ev_dispatch();
+       }
+     }
+@@ -248,11 +304,9 @@ bool RecoveryUI::Init(const std::string& /* locale */) {
+ }
+ 
+ void RecoveryUI::CalibrateTouch(int fd) {
+-  struct input_absinfo info;
+-  static bool calibrated = false;
+-
+-  if (calibrated) return;
++  if (touch_calibrated_) return;
+ 
++  struct input_absinfo info;
+   memset(&info, 0, sizeof(info));
+   if (ioctl(fd, EVIOCGABS(ABS_MT_POSITION_X), &info) == 0) {
+     touch_min_.x(info.minimum);
+@@ -264,8 +318,8 @@ void RecoveryUI::CalibrateTouch(int fd) {
+     touch_max_.y(info.maximum);
+   }
+ 
+-  if (touch_max_.x() > 0 && touch_max_.y() > 0) {
+-    calibrated = true;
++  if (touch_max_.x() > touch_min_.x() && touch_max_.y() > touch_min_.y()) {
++    touch_calibrated_ = true;
+   }
+ }
+ 
+@@ -332,8 +386,9 @@ void RecoveryUI::OnTouchRelease() {
      return;
    }
  
@@ -4900,7 +5269,378 @@ index 18c44982..633da822 100644
  }
  
  int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
-@@ -555,11 +572,11 @@ void RecoveryUI::EnqueueKey(int key_code) {
+@@ -342,6 +397,10 @@ int RecoveryUI::OnInputEvent(int fd, uint32_t epevents) {
+     return -1;
+   }
+ 
++  if (raw_input_enabled_ && OnRawInputEvent(ev, fd)) {
++    return 0;
++  }
++
+   // Analog Dpad handling.
+   if (ev.type == EV_ABS && (ev.code == ABS_HAT0Y || ev.code == ABS_HAT0X)) {
+     switch (ev.value) {
+@@ -491,6 +550,8 @@ void RecoveryUI::ProcessKey(int key_code, int updown) {
+   bool register_key = false;
+   bool long_press = false;
+ 
++  bool schedule_timer = false;
++  int timer_count = 0;
+   {
+     std::lock_guard<std::mutex> lg(key_press_mutex);
+     key_pressed[key_code] = updown;
+@@ -498,8 +559,8 @@ void RecoveryUI::ProcessKey(int key_code, int updown) {
+       ++key_down_count;
+       key_last_down = key_code;
+       key_long_press = false;
+-      std::thread time_key_thread(&RecoveryUI::TimeKey, this, key_code, key_down_count);
+-      time_key_thread.detach();
++      schedule_timer = true;
++      timer_count = key_down_count;
+     } else {
+       if (key_last_down == key_code) {
+         long_press = key_long_press;
+@@ -508,6 +569,7 @@ void RecoveryUI::ProcessKey(int key_code, int updown) {
+       key_last_down = -1;
+     }
+   }
++  if (schedule_timer) ScheduleKeyTimer(key_code, timer_count);
+ 
+   bool reboot_enabled = enable_reboot;
+   if (register_key) {
+@@ -533,16 +595,325 @@ void RecoveryUI::ProcessKey(int key_code, int updown) {
+   }
+ }
+ 
+-void RecoveryUI::TimeKey(int key_code, int count) {
+-  std::this_thread::sleep_for(750ms);  // 750 ms == "long"
+-  bool long_press = false;
++bool RecoveryUI::OnRawInputEvent(const input_event& ev, int fd) {
++  if (ev.type == EV_SYN) {
++    if (ev.code == SYN_DROPPED) {
++      if (raw_primary_active_) {
++        Point p(raw_last_x_, raw_last_y_);
++        EmitRawTouch(RecoveryUI::TouchPhase::kCancel, p, NowMonotonicMs(), false);
++      }
++      raw_primary_active_ = false;
++      raw_touch_active_.store(false, std::memory_order_relaxed);
++      raw_btn_touch_ = false;
++      for (auto& slot : raw_slots_) {
++        slot = RawTouchSlot();
++      }
++      raw_touch_require_neutral_.store(true, std::memory_order_relaxed);
++      return true;
++    }
++    if (ev.code != SYN_REPORT) return true;
++
++    const int64_t now = NowMonotonicMs();
++    int active_count = 0;
++    for (const auto& slot : raw_slots_) {
++      if (slot.active) ++active_count;
++    }
++    const bool btn_touch = raw_btn_touch_ && touch_screen_allowed_;
++    const bool neutral = active_count == 0 && !btn_touch;
++
++    if (raw_touch_require_neutral_.load(std::memory_order_relaxed)) {
++      if (neutral) raw_touch_require_neutral_.store(false, std::memory_order_relaxed);
++      return true;
++    }
++
++    if (active_count > 1) {
++      if (raw_primary_active_) {
++        Point p(raw_last_x_, raw_last_y_);
++        EmitRawTouch(RecoveryUI::TouchPhase::kCancel, p, now, false);
++      }
++      raw_primary_active_ = false;
++      raw_touch_active_.store(false, std::memory_order_relaxed);
++      raw_touch_require_neutral_.store(true, std::memory_order_relaxed);
++      return true;
++    }
++
++    const bool protocol_a_primary =
++        active_count == 0 && btn_touch && raw_slots_[0].has_x && raw_slots_[0].has_y;
++    const bool primary_present = raw_slots_[0].active || protocol_a_primary;
++
++    if (!primary_present) {
++      if (raw_primary_active_) {
++        Point p(raw_last_x_, raw_last_y_);
++        EmitRawTouch(RecoveryUI::TouchPhase::kUp, p, now, false);
++      }
++      raw_primary_active_ = false;
++      raw_touch_active_.store(false, std::memory_order_relaxed);
++      return true;
++    }
++
++    if (!raw_slots_[0].has_x || !raw_slots_[0].has_y) return true;
++    const Point pos = MapRawTouchToLogical(raw_slots_[0].x, raw_slots_[0].y);
++    if (!raw_primary_active_) {
++      ++raw_gesture_id_;
++      raw_primary_active_ = true;
++      raw_start_x_ = raw_last_x_ = pos.x();
++      raw_start_y_ = raw_last_y_ = pos.y();
++      raw_touch_active_.store(true, std::memory_order_relaxed);
++      EmitRawTouch(RecoveryUI::TouchPhase::kDown, pos, now, false);
++    } else if (pos.x() != raw_last_x_ || pos.y() != raw_last_y_) {
++      raw_last_x_ = pos.x();
++      raw_last_y_ = pos.y();
++      EmitRawTouch(RecoveryUI::TouchPhase::kMove, pos, now, true);
++    }
++    return true;
++  }
++
++  if (touch_screen_allowed_ && ev.type == EV_ABS) {
++    if (ev.code == ABS_HAT0X || ev.code == ABS_HAT0Y) return false;
++    if (!touch_calibrated_) CalibrateTouch(fd);
++    switch (ev.code) {
++      case ABS_MT_SLOT:
++        raw_slot_ = std::clamp(ev.value, 0, 9);
++        return true;
++      case ABS_MT_TRACKING_ID: {
++        if (raw_slot_ < 0 || raw_slot_ > 9) return true;
++        auto& slot = raw_slots_[raw_slot_];
++        if (ev.value >= 0) {
++          slot.active = true;
++          slot.tracking_id = ev.value;
++        } else {
++          slot.active = false;
++          slot.tracking_id = -1;
++          slot.has_x = false;
++          slot.has_y = false;
++        }
++        return true;
++      }
++      case ABS_MT_POSITION_X: {
++        if (raw_slot_ < 0 || raw_slot_ > 9) return true;
++        raw_slots_[raw_slot_].x = ev.value;
++        raw_slots_[raw_slot_].has_x = true;
++        return true;
++      }
++      case ABS_MT_POSITION_Y: {
++        if (raw_slot_ < 0 || raw_slot_ > 9) return true;
++        raw_slots_[raw_slot_].y = ev.value;
++        raw_slots_[raw_slot_].has_y = true;
++        return true;
++      }
++      default:
++        return true;
++    }
++  }
++
++  if (ev.type == EV_KEY) {
++    if (touch_screen_allowed_ && (ev.code == BTN_TOUCH || ev.code == BTN_TOOL_FINGER)) {
++      if (ev.code == BTN_TOUCH) {
++        raw_btn_touch_ = ev.value != 0;
++        if (!raw_btn_touch_) {
++          raw_slots_[0].has_x = false;
++          raw_slots_[0].has_y = false;
++        }
++      }
++      return true;
++    }
++    HandleRawKey(ev.code, ev.value);
++    return true;
++  }
++
++  return false;
++}
++
++void RecoveryUI::HandleRawKey(int key_code, int value) {
++  if (key_code < 0 || key_code > KEY_MAX) return;
++  if (value == 2) return;  // Ignore kernel autorepeat; main generates repeats.
+   {
+     std::lock_guard<std::mutex> lg(key_press_mutex);
+-    if (key_last_down == key_code && key_down_count == count) {
+-      long_press = key_long_press = true;
++    key_pressed[key_code] = (value != 0) ? 1 : 0;
++    if (value == 1) {
++      key_last_down = key_code;
++      key_long_press = false;
++      ++key_down_count;
++    } else if (value == 0 && key_last_down == key_code) {
++      key_last_down = -1;
+     }
+   }
+-  if (long_press) KeyLongPress(key_code);
++  const int64_t now = NowMonotonicMs();
++  if (value == 0) {
++    bool suppressed = false;
++    {
++      std::lock_guard<std::mutex> lg(event_queue_mutex);
++      if (suppressed_keys_[key_code]) {
++        suppressed_keys_[key_code] = false;
++        suppressed = true;
++      }
++    }
++    if (!suppressed) {
++      InputEvent event(key_code, RecoveryUI::KeyPhase::kUp, now);
++      EnqueueRawEvent(event, false);
++    }
++  } else if (value == 1) {
++    {
++      std::lock_guard<std::mutex> lg(event_queue_mutex);
++      suppressed_keys_[key_code] = false;
++    }
++    InputEvent event(key_code, RecoveryUI::KeyPhase::kDown, now);
++    EnqueueRawEvent(event, false);
++  }
++}
++
++uint64_t RecoveryUI::CurrentInputEpoch() {
++  std::lock_guard<std::mutex> lg(event_queue_mutex);
++  return input_epoch_;
++}
++
++void RecoveryUI::EmitRawTouch(RecoveryUI::TouchPhase phase, const Point& pos, int64_t now_ms,
++                              bool coalesce) {
++  Point start(raw_start_x_, raw_start_y_);
++  InputEvent event(pos, start, phase, raw_gesture_id_, CurrentInputEpoch(), now_ms);
++  EnqueueRawEvent(event, coalesce);
++}
++
++bool RecoveryUI::EnqueueRawEvent(const InputEvent& event, bool is_move) {
++  constexpr int kQueueMax = sizeof(event_queue) / sizeof(event_queue[0]);
++  std::unique_lock<std::mutex> lk(event_queue_mutex);
++  if (is_move) {
++    if (event_queue_len > 0) {
++      InputEvent& last = event_queue[event_queue_len - 1];
++      if (last.type() == EventType::TOUCH && last.touch_phase() == RecoveryUI::TouchPhase::kMove &&
++          last.gesture_id() == event.gesture_id()) {
++        last = event;
++        event_queue_cond.notify_one();
++        return true;
++      }
++    }
++    if (event_queue_len >= kQueueMax) {
++      for (int i = 0; i < event_queue_len; ++i) {
++        if (event_queue[i].type() == EventType::TOUCH &&
++            event_queue[i].touch_phase() == RecoveryUI::TouchPhase::kMove) {
++          memmove(&event_queue[i], &event_queue[i + 1],
++                  sizeof(InputEvent) * static_cast<size_t>(event_queue_len - i - 1));
++          --event_queue_len;
++          break;
++        }
++      }
++      if (event_queue_len >= kQueueMax) return true;  // drop this move
++    }
++  } else {
++    event_queue_space_cond.wait(lk, [this]() {
++      return event_queue_len < kQueueMax || input_thread_stopped_ || input_stop_in_progress_;
++    });
++    if (event_queue_len >= kQueueMax) return false;
++  }
++  event_queue[event_queue_len++] = event;
++  event_queue_cond.notify_one();
++  return true;
++}
++
++Point RecoveryUI::MapRawTouchToLogical(int value_x, int value_y) const {
++  if (!touch_calibrated_ || touch_max_.x() <= touch_min_.x() ||
++      touch_max_.y() <= touch_min_.y()) {
++    return Point(0, 0);
++  }
++  const int real_w = gr_fb_width_real();
++  const int real_h = gr_fb_height_real();
++  const int screen_w = gr_fb_width();
++  const int screen_h = gr_fb_height();
++  if (real_w <= 0 || real_h <= 0 || screen_w <= 0 || screen_h <= 0) return Point(0, 0);
++  int64_t rx = (static_cast<int64_t>(value_x) - touch_min_.x()) * real_w /
++               (touch_max_.x() - touch_min_.x());
++  int64_t ry = (static_cast<int64_t>(value_y) - touch_min_.y()) * real_h /
++               (touch_max_.y() - touch_min_.y());
++  rx = std::clamp<int64_t>(rx, 0, real_w - 1);
++  ry = std::clamp<int64_t>(ry, 0, real_h - 1);
++  // Mirror ScreenRecoveryUI::ConvertTouchPoint rotation/overscan handling once.
++  const double scaleX = static_cast<double>(rx) / static_cast<double>(screen_w);
++  const double scaleY = static_cast<double>(ry) / static_cast<double>(screen_h);
++  int px = 0;
++  int py = 0;
++  switch (gr_touch_rotation()) {
++    case GRRotation::NONE:
++      px = static_cast<int>(screen_w * scaleX);
++      py = static_cast<int>(screen_h * scaleY);
++      break;
++    case GRRotation::RIGHT:
++      px = static_cast<int>(screen_w * scaleY);
++      py = static_cast<int>(screen_h - (screen_h * scaleX));
++      break;
++    case GRRotation::DOWN:
++      px = static_cast<int>(screen_w - (screen_w * scaleX));
++      py = static_cast<int>(screen_h - (screen_h * scaleY));
++      break;
++    case GRRotation::LEFT:
++      px = static_cast<int>(screen_w - (screen_w * scaleY));
++      py = static_cast<int>(screen_h * scaleX);
++      break;
++  }
++  px -= gr_overscan_offset_x();
++  py -= gr_overscan_offset_y();
++  px = std::clamp(px, 0, screen_w - 1);
++  py = std::clamp(py, 0, screen_h - 1);
++  return Point(px, py);
++}
++
++void RecoveryUI::StartKeyTimer() {
++  if (key_timer_thread_.joinable()) return;
++  key_timer_stop_ = false;
++  key_timer_thread_ = std::thread(&RecoveryUI::KeyTimerLoop, this);
++}
++
++void RecoveryUI::StopKeyTimer() {
++  {
++    std::lock_guard<std::mutex> lg(key_timer_mutex_);
++    key_timer_stop_ = true;
++    key_timer_pending_ = false;
++  }
++  key_timer_cv_.notify_one();
++  if (key_timer_thread_.joinable()) key_timer_thread_.join();
++}
++
++void RecoveryUI::ScheduleKeyTimer(int key_code, int count) {
++  {
++    std::lock_guard<std::mutex> lg(key_timer_mutex_);
++    key_timer_key_ = key_code;
++    key_timer_count_ = count;
++    key_timer_pending_ = true;
++    key_timer_deadline_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(750);
++  }
++  key_timer_cv_.notify_one();
++}
++
++void RecoveryUI::KeyTimerLoop() {
++  for (;;) {
++    int key = -1;
++    int count = 0;
++    {
++      std::unique_lock<std::mutex> lk(key_timer_mutex_);
++      for (;;) {
++        if (key_timer_stop_) return;
++        if (!key_timer_pending_) {
++          key_timer_cv_.wait(lk);
++          continue;
++        }
++        const auto now = std::chrono::steady_clock::now();
++        if (now >= key_timer_deadline_) {
++          key = key_timer_key_;
++          count = key_timer_count_;
++          key_timer_pending_ = false;
++          break;
++        }
++        key_timer_cv_.wait_until(lk, key_timer_deadline_);
++      }
++    }
++    bool long_press = false;
++    {
++      std::lock_guard<std::mutex> lg(key_press_mutex);
++      if (key_last_down == key && key_down_count == count) {
++        long_press = key_long_press = true;
++      }
++    }
++    if (long_press) KeyLongPress(key);
++  }
+ }
+ 
+ void RecoveryUI::EnqueueKey(int key_code) {
+@@ -555,11 +926,11 @@ void RecoveryUI::EnqueueKey(int key_code) {
    }
  }
  
@@ -4914,7 +5654,293 @@ index 18c44982..633da822 100644
      event_queue[event_queue_len++] = event;
      event_queue_cond.notify_one();
    }
-@@ -711,8 +728,18 @@ RecoveryUI::KeyAction RecoveryUI::CheckKey(int key, bool is_long_press) {
+@@ -660,6 +1031,255 @@ void RecoveryUI::InterruptKey() {
+   event_queue_cond.notify_one();
+ }
+ 
++void RecoveryUI::NotifyPresentation() {
++  {
++    std::lock_guard<std::mutex> lg(event_queue_mutex);
++    presentation_pending_ = true;
++  }
++  event_queue_cond.notify_all();
++}
++
++void RecoveryUI::StopInput() {
++  if (input_stop_in_progress_.exchange(true)) return;
++  input_thread_stopped_.store(true);
++  if (wake_fd_ >= 0) {
++    const uint64_t one = 1;
++    ssize_t ignored = write(wake_fd_, &one, sizeof(one));
++    (void)ignored;
++  }
++  event_queue_cond.notify_all();
++  event_queue_space_cond.notify_all();
++  if (input_thread_.joinable()) input_thread_.join();
++  StopKeyTimer();
++  ev_exit();
++  wake_fd_ = -1;
++}
++
++RecoveryUI::InputWaitResult RecoveryUI::WaitInputEventFor(
++    std::optional<std::chrono::steady_clock::duration> timeout) {
++  std::unique_lock<std::mutex> lk(event_queue_mutex);
++  const auto deadline = timeout.has_value() ? std::chrono::steady_clock::now() + *timeout
++                                            : std::chrono::steady_clock::time_point::max();
++  for (;;) {
++    if (key_interrupted_) {
++      InputWaitResult result;
++      result.status = InputWaitStatus::kInterrupted;
++      return result;
++    }
++    if (event_queue_len > 0) {
++      InputWaitResult result;
++      result.status = InputWaitStatus::kEvent;
++      result.event = event_queue[0];
++      if (event_queue_len > 1) {
++        memmove(&event_queue[0], &event_queue[1],
++                sizeof(InputEvent) * static_cast<size_t>(event_queue_len - 1));
++      }
++      --event_queue_len;
++      event_queue_space_cond.notify_one();
++      return result;
++    }
++    if (presentation_pending_) {
++      presentation_pending_ = false;
++      InputWaitResult result;
++      result.status = InputWaitStatus::kPresentation;
++      return result;
++    }
++    if (deadline != std::chrono::steady_clock::time_point::max() &&
++        std::chrono::steady_clock::now() >= deadline) {
++      InputWaitResult result;
++      result.status = InputWaitStatus::kTimeout;
++      return result;
++    }
++    if (deadline == std::chrono::steady_clock::time_point::max()) {
++      event_queue_cond.wait(lk);
++    } else {
++      event_queue_cond.wait_until(lk, deadline);
++    }
++  }
++}
++
++namespace {
++std::function<int(int, bool)> DefaultMenuKeyHandler(RecoveryUI* ui) {
++  Device* device = ui->GetDevice();
++  if (device == nullptr) {
++    return [](int, bool) { return -1; };
++  }
++  return [device](int key, bool visible) { return device->HandleMenuKey(key, visible); };
++}
++}  // namespace
++
++MenuResult RecoveryUI::ShowMenu(const MenuSpec& spec) {
++  std::vector<std::string> headers;
++  if (!spec.title.empty()) headers.push_back(spec.title);
++  if (!spec.subtitle.empty()) headers.push_back(spec.subtitle);
++  for (const auto& line : spec.description) headers.push_back(line);
++  if (headers.empty()) headers.emplace_back();
++  std::vector<std::string> labels;
++  labels.reserve(spec.items.size());
++  for (const auto& item : spec.items) labels.push_back(item.label);
++  auto handler = spec.key_handler ? spec.key_handler : DefaultMenuKeyHandler(this);
++  const size_t chosen = ShowMenu(headers, labels, spec.initial_selection, spec.menu_only, handler,
++                                 spec.refreshable);
++  MenuResult result =
++      MenuResult::FromLegacy(chosen, spec.items.size(), spec.menu_only, spec.refreshable);
++  if (result.kind == MenuResultKind::kItem && result.index < spec.items.size()) {
++    result.item_id = spec.items[result.index].id;
++  }
++  return result;
++}
++
++ConfirmResult RecoveryUI::Confirm(const ConfirmSpec& spec) {
++  auto plan = MakeConfirmPlan(spec);
++  if (!plan.has_value()) return ConfirmResult::kCancelled;
++  auto handler = DefaultMenuKeyHandler(this);
++  for (size_t i = 0; i < plan->stage_count; ++i) {
++    if (i > 0) FlushKeys();
++    const ConfirmStage& stage = plan->stages[i];
++    std::vector<std::string> headers;
++    headers.push_back(stage.title);
++    if (!stage.subject.empty()) headers.push_back(stage.subject);
++    for (const auto& line : stage.body) headers.push_back(line);
++    std::vector<std::string> items{spec.cancel_label.empty() ? " Cancel" : (" " + spec.cancel_label),
++                                   " Continue"};
++    const size_t chosen = ShowMenu(headers, items, 0, true, handler);
++    if (chosen == 1) continue;
++    if (chosen == static_cast<size_t>(KeyError::TIMED_OUT)) return ConfirmResult::kTimedOut;
++    if (chosen == static_cast<size_t>(KeyError::INTERRUPTED)) return ConfirmResult::kInterrupted;
++    return ConfirmResult::kCancelled;
++  }
++  return ConfirmResult::kConfirmed;
++}
++
++MessageResult RecoveryUI::ShowMessage(const MessageSpec& spec) {
++  auto handler = DefaultMenuKeyHandler(this);
++  std::vector<std::string> headers;
++  if (!spec.title.empty()) headers.push_back(spec.title);
++  if (!spec.subject.empty()) headers.push_back(spec.subject);
++  for (const auto& line : spec.body) headers.push_back(line);
++  if (headers.empty()) headers.emplace_back();
++  std::vector<std::string> items{" OK"};
++  const size_t chosen = ShowMenu(headers, items, 0, true, handler);
++  if (chosen == static_cast<size_t>(KeyError::TIMED_OUT)) return MessageResult::kTimedOut;
++  if (chosen == static_cast<size_t>(KeyError::INTERRUPTED)) return MessageResult::kInterrupted;
++  return MessageResult::kDismissed;
++}
++
++DocumentResult RecoveryUI::ShowDocument(const DocumentSpec& spec) {
++  if (const auto* file = std::get_if<FileDocumentSource>(&spec.source)) {
++    if (!file->path.empty()) ShowFile(file->path);
++    return DocumentResult::kDismissed;
++  }
++  std::vector<std::string> headers;
++  if (!spec.title.empty()) headers.push_back(spec.title);
++  if (!spec.subtitle.empty()) headers.push_back(spec.subtitle);
++  if (const auto* text = std::get_if<TextDocumentSource>(&spec.source)) {
++    for (const auto& line : text->lines) headers.push_back(line);
++  } else if (const auto* structured = std::get_if<StructuredDocumentSource>(&spec.source)) {
++    for (const auto& section : structured->sections) {
++      headers.push_back(section.title);
++      for (const auto& row : section.rows) {
++        headers.push_back("  " + row.label + ": " + row.value);
++      }
++    }
++  }
++  if (headers.empty()) headers.emplace_back();
++  auto handler = DefaultMenuKeyHandler(this);
++  std::vector<std::string> items{" OK"};
++  const size_t chosen = ShowMenu(headers, items, 0, true, handler);
++  if (chosen == static_cast<size_t>(KeyError::INTERRUPTED)) return DocumentResult::kInterrupted;
++  return DocumentResult::kDismissed;
++}
++
++OperationHandle RecoveryUI::BeginOperation(const OperationSpec& spec) {
++  if (!ValidateOperationSpec(spec)) return OperationHandle{};
++  {
++    std::lock_guard<std::mutex> lg(default_op_mutex_);
++    if (active_default_op_id_ != 0) return OperationHandle{};
++    active_default_op_id_ = next_default_op_id_++;
++  }
++  const OperationId id = active_default_op_id_;
++  SetBackground(INSTALLING_UPDATE);
++  switch (spec.progress.kind) {
++    case ProgressKind::kNone:
++      SetProgressType(EMPTY);
++      break;
++    case ProgressKind::kIndeterminate:
++      SetProgressType(INDETERMINATE);
++      break;
++    case ProgressKind::kDeterminate:
++      SetProgressType(DETERMINATE);
++      ShowProgress(1.0f, 0.0f);
++      if (spec.progress.fraction.has_value()) {
++        SetProgress(static_cast<float>(*spec.progress.fraction));
++      }
++      break;
++  }
++  if (spec.step.has_value()) {
++    SetStage(static_cast<int>(spec.step->current), static_cast<int>(spec.step->total));
++  } else {
++    SetStage(-1, -1);
++  }
++  const std::string status = !spec.phase.empty() ? spec.phase : spec.title;
++  SetOperationStatus(OperationStatus::RUNNING, status);
++  OperationHandle handle;
++  handle.id = id;
++  return handle;
++}
++
++bool RecoveryUI::UpdateOperation(OperationId id, const OperationUpdate& update) {
++  {
++    std::lock_guard<std::mutex> lg(default_op_mutex_);
++    if (active_default_op_id_ != id) return false;
++  }
++  if (!ValidateProgress(update.progress)) return false;
++  if (update.step.has_value() && !ValidateOperationStep(*update.step)) return false;
++  switch (update.progress.kind) {
++    case ProgressKind::kNone:
++      SetProgressType(EMPTY);
++      break;
++    case ProgressKind::kIndeterminate:
++      SetProgressType(INDETERMINATE);
++      break;
++    case ProgressKind::kDeterminate:
++      SetProgressType(DETERMINATE);
++      ShowProgress(1.0f, 0.0f);
++      if (update.progress.fraction.has_value()) {
++        SetProgress(static_cast<float>(*update.progress.fraction));
++      }
++      break;
++  }
++  if (update.step.has_value()) {
++    SetStage(static_cast<int>(update.step->current), static_cast<int>(update.step->total));
++  } else {
++    SetStage(-1, -1);
++  }
++  const std::string phase = !update.phase.empty() ? update.phase : update.detail;
++  if (!phase.empty()) SetOperationStatus(OperationStatus::RUNNING, phase);
++  for (const auto& line : update.append_log) {
++    PrintOnScreenOnly("%s\n", line.c_str());
++  }
++  return true;
++}
++
++void RecoveryUI::EndOperation(OperationId id, OperationStatus status, const std::string& message) {
++  {
++    std::lock_guard<std::mutex> lg(default_op_mutex_);
++    if (active_default_op_id_ != id) return;
++    active_default_op_id_ = 0;
++  }
++  SetProgressType(EMPTY);
++  if (status != OperationStatus::RUNNING) SetOperationStatus(status, message);
++}
++
++void RecoveryUI::EndOperation(OperationStatus status, const std::string& message) {
++  {
++    std::lock_guard<std::mutex> lg(default_op_mutex_);
++    active_default_op_id_ = 0;
++  }
++  SetProgressType(EMPTY);
++  if (status != OperationStatus::RUNNING) SetOperationStatus(status, message);
++}
++
+ bool RecoveryUI::IsUsbConnected() {
+   int fd = open("/sys/class/android_usb/android0/state", O_RDONLY);
+   if (fd < 0) {
+@@ -701,8 +1321,27 @@ bool RecoveryUI::HasTouchScreen() const {
+ }
+ 
+ void RecoveryUI::FlushKeys() {
+-  std::lock_guard<std::mutex> lg(event_queue_mutex);
+-  event_queue_len = 0;
++  FlushInput();
++}
++
++void RecoveryUI::FlushInput() {
++  std::array<bool, KEY_MAX + 1> held{};
++  {
++    std::lock_guard<std::mutex> lg(key_press_mutex);
++    for (int i = 0; i <= KEY_MAX; ++i) held[i] = key_pressed[i] != 0;
++  }
++  {
++    std::lock_guard<std::mutex> lg(event_queue_mutex);
++    event_queue_len = 0;
++    ++input_epoch_;
++    for (int i = 0; i <= KEY_MAX; ++i) {
++      if (held[i]) suppressed_keys_[i] = true;
++    }
++  }
++  if (raw_touch_active_.load(std::memory_order_relaxed)) {
++    raw_touch_require_neutral_.store(true, std::memory_order_relaxed);
++  }
++  event_queue_space_cond.notify_all();
+ }
+ 
+ RecoveryUI::KeyAction RecoveryUI::CheckKey(int key, bool is_long_press) {
+@@ -711,8 +1350,18 @@ RecoveryUI::KeyAction RecoveryUI::CheckKey(int key, bool is_long_press) {
      key_long_press = false;
    }
  
