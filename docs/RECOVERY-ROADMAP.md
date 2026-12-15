@@ -257,6 +257,10 @@ Latest live-feedback fixes folded into the final candidate:
 - Slider confirmation accepts release past the track's right edge and release
   within the vertical escape zone once armed, fixing natural edge-to-edge
   right swipes on the Switch active slot dialog.
+- Slot switching now works in recovery: init.recovery.qcom.rc explicitly starts
+  the Qualcomm AIDL boot-control HAL (`vendor.boot-qti`, class early_hal was
+  not started by recovery init.rc) after `/dev/block/bootdevice` exists, with a
+  matching recovery binary file_contexts label.
 - Recovery-only sepolicy allows shell-user ADB to write diagnostics/scripts in /tmp;
   the temporary test hooks and `/tmp/touchmode_cmd` are not present in the final
   image.
