@@ -152,6 +152,31 @@ Phase 6 — P2: FBE unlock POC -> masked UI -> data backup; super backup; termin
 themes. Acceptance: credential handling safe, restore preserves xattrs/SELinux, terminal exits,
 all prior regressions pass.
 
+## 7. Progress (2026-12-15)
+
+- Touch: WORKING on device 2026-12-15. touchmode helper now decodes BE mutual
+  (negative-diff components, first-frame baseline + drift, 3-frame weak-peak
+  persistence) and injects 24-byte input_event records into focaltech_ts evdev.
+  Verified taps navigate the menu; idle clean; no stuck touches. Flash both
+  recovery slots when updating (slot _a holds stale recovery otherwise).
+- Safety/UX fixes shipped in `0006-bootable-recovery.patch`: ShowConfirmSlider
+  keys-only trap fixed (default Cancel, Vol keys switch focus, Power activates
+  focused, modal blocks Power+VolUp text-toggle chord); ShowFile stays on last
+  page at EOF; visible `< Back` rows added to Advanced and Factory reset
+  submenus; dead Enable ADB item removed; stage-marker inverted check fixed;
+  slot switch now returns Device::REBOOT for full cleanup before reboot.
+- Performance/robustness fixes shipped: BattMonitorThreadLoop runs HAL calls
+  outside updateMutex; InitScreensaver preserves init-set brightness (140)
+  instead of overwriting at 50%; PrintV skips redraws when text hidden; Save-log
+  captures dmesg once (was twice), logs fsync/close/mount errors, prunes old
+  exports; backlight no longer fights init.rc.
+- Feature shipped: Backup & restore (main menu). Allowlisted boot-chain
+  partitions (boot, init_boot, vendor_boot, dtbo, vbmeta, recovery) for active
+  slot; destinations RAM /tmp, /sdcard when decrypted, /metadata; streamed copy
+  with progress, SHA-256 manifest + COMPLETE marker; restore validates
+  image size/partition capacity/SHA-256 and confirms before writing; verified
+  on device (backup blob SHA matches manifest; restore completed).
+
 Delivery rule: first valuable release = production-qualified touch or explicit keys-only
 fallback + new navigation foundation + polished OTA/sideload + robust logs/device/slot tools +
 measured performance. File manager and boot backup follow independently; FBE/data backup/

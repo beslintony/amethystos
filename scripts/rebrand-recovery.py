@@ -10,12 +10,14 @@ import argparse
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
+# Compact header lockup (half the upstream canvas height): frees ~240px
+# at xxhdpi for menu rows while keeping the punch-hole-safe margin.
 DENSITIES = {
-    "res-mdpi": (256, 160),
-    "res-hdpi": (384, 240),
-    "res-xhdpi": (512, 320),
-    "res-xxhdpi": (768, 480),
-    "res-xxxhdpi": (1024, 640),
+    "res-mdpi": (256, 80),
+    "res-hdpi": (384, 120),
+    "res-xhdpi": (512, 160),
+    "res-xxhdpi": (768, 240),
+    "res-xxxhdpi": (1024, 320),
 }
 
 FONT_CANDIDATES = [
