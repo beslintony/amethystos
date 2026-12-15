@@ -176,6 +176,11 @@ all prior regressions pass.
   with progress, SHA-256 manifest + COMPLETE marker; restore validates
   image size/partition capacity/SHA-256 and confirms before writing; verified
   on device (backup blob SHA matches manifest; restore completed).
+- Feature shipped: File manager (Advanced -> Browse files). Allowlisted roots
+  (/sdcard when decrypted, /metadata/recovery, /tmp, /mnt/system), sorted
+  listing, symlinked-aware display (never followed), view text via ShowFile,
+  delete with confirmation; verified on device. View recovery logs now also
+  lists dmesg-*.log sidecars.
 
 Delivery rule: first valuable release = production-qualified touch or explicit keys-only
 fallback + new navigation foundation + polished OTA/sideload + robust logs/device/slot tools +

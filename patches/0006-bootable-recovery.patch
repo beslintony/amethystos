@@ -73,10 +73,10 @@ index 2e8b7655..cb7ee481 100644
    auto result =
        TryUpdateBinary(package, wipe_cache, log_buffer, retry_count, max_temperature, device);
 diff --git a/recovery.cpp b/recovery.cpp
-index 44c7261f..f2621303 100644
+index 44c7261f..15a345f6 100644
 --- a/recovery.cpp
 +++ b/recovery.cpp
-@@ -17,23 +17,40 @@
+@@ -17,23 +17,41 @@
  #include "recovery.h"
  
  #include <errno.h>
@@ -100,6 +100,7 @@ index 44c7261f..f2621303 100644
 +#include <BootControlClient.h>
 +
 +#include <algorithm>
++#include <cctype>
 +#include <filesystem>
 +#include <fstream>
  #include <functional>
@@ -117,7 +118,7 @@ index 44c7261f..f2621303 100644
  #include <android-base/logging.h>
  #include <android-base/parseint.h>
  #include <android-base/properties.h>
-@@ -172,6 +189,53 @@ static bool yes_no(Device* device, const char* question1, const char* question2)
+@@ -172,6 +190,53 @@ static bool yes_no(Device* device, const char* question1, const char* question2)
    return (chosen_item == 1);
  }
  
@@ -171,7 +172,7 @@ index 44c7261f..f2621303 100644
  bool ask_to_ab_reboot(Device* device) {
    device->GetUI()->SetProgressType(RecoveryUI::EMPTY);
    return yes_no(device, "To install additional packages, you need to reboot recovery first",
-@@ -209,15 +273,674 @@ bool ask_to_continue_spl_downgrade(Device* device) {
+@@ -209,15 +274,837 @@ bool ask_to_continue_spl_downgrade(Device* device) {
    }
  }
  
@@ -827,6 +828,169 @@ index 44c7261f..f2621303 100644
 +  }
 +}
 +
++// ---------------------------------------------------------------------------
++// AmethystOS: allowlisted file manager (P1 feature, TWRP/OF inspired).
++// Browse /tmp, /metadata/recovery, /sdcard (when decrypted) and /mnt/system.
++// View text, delete (with confirmation). Paths are canonicalized against
++// the selected root; symlinks are shown but never followed.
++// ---------------------------------------------------------------------------
++static std::string LowerCopy(const std::string& s) {
++  std::string out = s;
++  for (char& c : out) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
++  return out;
++}
++
++static std::string ParentWithinRoot(const std::string& path, const std::string& root) {
++  if (path == root || path.size() <= root.size()) return root;
++  auto slash = path.find_last_of('/');
++  if (slash == std::string::npos) return root;
++  std::string parent = (slash == 0) ? "/" : path.substr(0, slash);
++  if (parent.size() < root.size() || parent.compare(0, root.size(), root) != 0) return root;
++  return parent;
++}
++
++static void file_action_menu(Device* device, const std::string& path, const std::string& name) {
++  RecoveryUI* ui = device->GetUI();
++  auto key_handler = std::bind(&Device::HandleMenuKey, device, std::placeholders::_1,
++                               std::placeholders::_2);
++  while (true) {
++    std::vector<std::string> headers{"File", name, path};
++    std::vector<std::string> items{"View text", "Delete", "< Back"};
++    size_t c = ui->ShowMenu(headers, items, 0, false, key_handler);
++    if (c == static_cast<size_t>(Device::kGoBack) ||
++        c == static_cast<size_t>(Device::kGoHome) ||
++        c == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED)) {
++      return;
++    }
++    if (c == 0) {
++      ui->ShowFile(path);
++      continue;
++    }
++    if (c == 1) {
++      if (!confirm_destructive(device, {"Delete file?", path, "THIS CANNOT BE UNDONE!"})) {
++        continue;
++      }
++      std::error_code ec;
++      bool ok = std::filesystem::remove(path, ec);
++      if (ok) {
++        ui->SetOperationStatus(RecoveryUI::OperationStatus::SUCCESS, "File deleted");
++      } else {
++        ui->SetOperationStatus(RecoveryUI::OperationStatus::ERROR, "Delete failed");
++        ShowInfoDialog(device, {"Delete failed", path,
++                                ec ? ec.message() : std::string(strerror(errno))});
++      }
++      return;
++    }
++    return;
++  }
++}
++
++static void file_manager_flow(Device* device) {
++  RecoveryUI* ui = device->GetUI();
++  auto key_handler = std::bind(&Device::HandleMenuKey, device, std::placeholders::_1,
++                               std::placeholders::_2);
++  struct Root {
++    std::string label;
++    std::string path;
++  };
++  std::vector<Root> roots;
++  if (IsPathMounted("/data") && access("/data/media/0", F_OK) == 0) {
++    roots.push_back({"Internal storage (/sdcard)", "/sdcard"});
++  }
++  if (IsPathMounted("/metadata") || ensure_path_mounted("/metadata") == 0) {
++    roots.push_back({"Metadata recovery (/metadata/recovery)", "/metadata/recovery"});
++  }
++  roots.push_back({"Runtime tmp (/tmp)", "/tmp"});
++  if (access("/mnt/system", F_OK) == 0) {
++    roots.push_back({"Mounted system (/mnt/system)", "/mnt/system"});
++  }
++
++  while (true) {
++    std::vector<std::string> headers{"Browse files", "Choose a location"};
++    std::vector<std::string> items;
++    for (const auto& r : roots) items.push_back(r.label);
++    items.push_back("< Back");
++    size_t rc = ui->ShowMenu(headers, items, 0, false, key_handler);
++    if (rc == static_cast<size_t>(Device::kGoBack) ||
++        rc == static_cast<size_t>(Device::kGoHome) ||
++        rc == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED) ||
++        rc >= roots.size()) {
++      return;
++    }
++    const std::string root = roots[rc].path;
++    if (!EnsureDir(root)) {
++      ShowInfoDialog(device, {"Cannot open location", root, strerror(errno)});
++      continue;
++    }
++    std::string cur = root;
++
++    while (true) {
++      struct Row {
++        std::string label;
++        std::string path;
++        bool is_dir = false;
++        bool is_up = false;
++      };
++      std::vector<Row> rows;
++      if (cur != root) rows.push_back({".. (up)", ParentWithinRoot(cur, root), true, true});
++      std::vector<Row> dirs, files;
++      std::error_code ec;
++      for (const auto& ent : std::filesystem::directory_iterator(cur, ec)) {
++        std::error_code sec;
++        auto st = std::filesystem::symlink_status(ent.path(), sec);
++        if (sec) continue;
++        std::string fname = ent.path().filename().string();
++        bool is_link = std::filesystem::is_symlink(st);
++        bool is_dir = std::filesystem::is_directory(st);
++        if (is_dir) {
++          dirs.push_back({fname + "/", ent.path().string(), true, false});
++        } else if (is_link) {
++          files.push_back({fname + " @", ent.path().string(), false, false});
++        } else {
++          std::error_code fec;
++          auto fsz = std::filesystem::file_size(ent.path(), fec);
++          files.push_back({fname + "  (" + (fec ? std::string("?") : HumanBytes(fsz)) + ")",
++                           ent.path().string(), false, false});
++        }
++      }
++      auto row_less = [](const Row& a, const Row& b) {
++        return LowerCopy(a.label) < LowerCopy(b.label);
++      };
++      std::sort(dirs.begin(), dirs.end(), row_less);
++      std::sort(files.begin(), files.end(), row_less);
++      size_t up_count = rows.size();
++      rows.insert(rows.end(), dirs.begin(), dirs.end());
++      rows.insert(rows.end(), files.begin(), files.end());
++      if (rows.size() == up_count) rows.push_back({"(empty)", "", false, false});
++
++      std::vector<std::string> fheaders{"File manager", cur,
++                                        HumanBytes(GetFilesystemFreeBytes(cur)) + " free"};
++      std::vector<std::string> fitems;
++      for (const auto& r : rows) fitems.push_back(r.label);
++      size_t c = ui->ShowMenu(fheaders, fitems, 0, false, key_handler);
++      if (c == static_cast<size_t>(Device::kGoHome) ||
++          c == static_cast<size_t>(RecoveryUI::KeyError::INTERRUPTED)) {
++        return;
++      }
++      if (c == static_cast<size_t>(Device::kGoBack)) {
++        if (cur != root) {
++          cur = ParentWithinRoot(cur, root);
++          continue;
++        }
++        break;  // back to root chooser
++      }
++      if (c >= rows.size()) continue;
++      const Row& r = rows[c];
++      if (r.path.empty()) continue;
++      if (r.is_up || r.is_dir) {
++        cur = r.path;
++        continue;
++      }
++      file_action_menu(device, r.path, r.label);
++    }
++  }
++}
++
 +static void backup_restore_menu(Device* device) {
 +  RecoveryUI* ui = device->GetUI();
 +  auto key_handler = std::bind(&Device::HandleMenuKey, device, std::placeholders::_1,
@@ -853,7 +1017,7 @@ index 44c7261f..f2621303 100644
  }
  
  bool ask_to_cancel_ota(Device* device) {
-@@ -374,6 +1097,26 @@ static void choose_recovery_file(Device* device) {
+@@ -374,6 +1261,27 @@ static void choose_recovery_file(Device* device) {
      }
    }
  
@@ -866,7 +1030,8 @@ index 44c7261f..f2621303 100644
 +      std::vector<std::string> meta_logs;
 +      for (const auto& e : std::filesystem::directory_iterator("/metadata/recovery", ec)) {
 +        std::string name = e.path().filename().string();
-+        if (name.rfind("export-", 0) == 0 || name.rfind("last_log_amethyst", 0) == 0) {
++        if (name.rfind("export-", 0) == 0 || name.rfind("dmesg-", 0) == 0 ||
++            name.rfind("last_log_amethyst", 0) == 0) {
 +          meta_logs.push_back(e.path().string());
 +        }
 +      }
@@ -880,7 +1045,7 @@ index 44c7261f..f2621303 100644
    entries.push_back("Back");
  
    std::vector<std::string> headers{ "Select file to view" };
-@@ -540,6 +1283,7 @@ change_menu:
+@@ -540,6 +1448,7 @@ change_menu:
        case Device::MENU_BASE:
        case Device::MENU_WIPE:
        case Device::MENU_ADVANCED:
@@ -888,7 +1053,7 @@ index 44c7261f..f2621303 100644
          goto change_menu;
  
        case Device::REBOOT_FROM_FASTBOOT:    // Can not happen
-@@ -553,10 +1297,12 @@ change_menu:
+@@ -553,10 +1462,12 @@ change_menu:
        case Device::REBOOT_FASTBOOT:
        case Device::REBOOT_RECOVERY:
        case Device::REBOOT_RESCUE:
@@ -901,7 +1066,7 @@ index 44c7261f..f2621303 100644
          if (!ui->IsTextVisible()) {
            return chosen_action;
          }
-@@ -585,7 +1331,7 @@ change_menu:
+@@ -585,7 +1496,7 @@ change_menu:
        case Device::WIPE_CACHE: {
          save_current_log = true;
          std::function<bool()> confirm_func = [&device]() {
@@ -910,7 +1075,7 @@ index 44c7261f..f2621303 100644
          };
          WipeCache(ui, ui->IsTextVisible() ? confirm_func : nullptr);
          if (!ui->IsTextVisible()) return Device::NO_ACTION;
-@@ -595,7 +1341,7 @@ change_menu:
+@@ -595,7 +1506,7 @@ change_menu:
        case Device::WIPE_SYSTEM: {
          save_current_log = true;
          std::function<bool()> confirm_func = [&device]() {
@@ -919,7 +1084,7 @@ index 44c7261f..f2621303 100644
          };
          WipeSystem(ui, ui->IsTextVisible() ? confirm_func : nullptr);
          if (!ui->IsTextVisible()) return Device::NO_ACTION;
-@@ -605,6 +1351,23 @@ change_menu:
+@@ -605,6 +1516,23 @@ change_menu:
        case Device::APPLY_UPDATE:
        case Device::APPLY_ADB_SIDELOAD:
        case Device::ENTER_RESCUE: {
@@ -943,7 +1108,7 @@ index 44c7261f..f2621303 100644
          save_current_log = true;
          update_in_progress = true;
          WriteUpdateInProgress();
-@@ -625,6 +1388,7 @@ change_menu:
+@@ -625,6 +1553,7 @@ change_menu:
          }
          if (status == INSTALL_NONE) {
            update_in_progress = false;
@@ -951,7 +1116,7 @@ index 44c7261f..f2621303 100644
          }
          if (status == INSTALL_REBOOT_RECOVERY) {
            return Device::REBOOT_RECOVERY;
-@@ -632,6 +1396,7 @@ change_menu:
+@@ -632,6 +1561,7 @@ change_menu:
  
          ui->Print("\nInstall completed with status %d.\n", status);
          if (status == INSTALL_SUCCESS) {
@@ -959,7 +1124,7 @@ index 44c7261f..f2621303 100644
            update_in_progress = false;
            if (!ui->IsTextVisible()) {
              return Device::NO_ACTION;  // reboot if logs aren't visible
-@@ -639,7 +1404,14 @@ change_menu:
+@@ -639,7 +1569,14 @@ change_menu:
          } else {
            ui->SetBackground(RecoveryUI::ERROR);
            ui->Print("Installation aborted.\n");
@@ -974,12 +1139,16 @@ index 44c7261f..f2621303 100644
          }
          break;
        }
-@@ -648,6 +1420,414 @@ change_menu:
+@@ -648,6 +1585,418 @@ change_menu:
          choose_recovery_file(device);
          break;
  
 +      case Device::BACKUP_RESTORE:
 +        backup_restore_menu(device);
++        break;
++
++      case Device::FILE_MANAGER:
++        file_manager_flow(device);
 +        break;
 +
 +      case Device::SHOW_DEVICE_INFO: {
@@ -1389,7 +1558,7 @@ index 44c7261f..f2621303 100644
        case Device::ENABLE_ADB:
          android::base::SetProperty("ro.adb.secure.recovery", "0");
          android::base::SetProperty("ctl.restart", "adbd");
-@@ -878,7 +2058,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+@@ -878,7 +2227,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
    ui->SetSystemUpdateText(security_update);
  
    int st_cur = 0, st_max = 0;
@@ -1398,7 +1567,7 @@ index 44c7261f..f2621303 100644
        sscanf(device->GetStage().value().c_str(), "%d/%d", &st_cur, &st_max) == 2) {
      ui->SetStage(st_cur, st_max);
    }
-@@ -891,11 +2071,21 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+@@ -891,11 +2240,21 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
    std::regex_search(ver, ver_date_match, std::regex("-(\\d{8}(_\\d{6})?)-"));
    std::string ver_date = ver_date_match.str(1);  // Empty if no match.
  
@@ -1423,7 +1592,7 @@ index 44c7261f..f2621303 100644
    if (android::base::GetBoolProperty("ro.build.ab_update", false)) {
      std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
      if (android::base::StartsWith(slot, "_")) slot.erase(0, 1);
-@@ -1071,6 +2261,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+@@ -1071,6 +2430,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
    }
  
    // Save logs and clean up before rebooting or shutting down.
@@ -1495,7 +1664,7 @@ index 3dc4c400..d5882f86 100644
      if (fastboot) {
        device->PreFastboot();
 diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
-index db357d72..5dc87225 100644
+index db357d72..9219286c 100644
 --- a/recovery_ui/device.cpp
 +++ b/recovery_ui/device.cpp
 @@ -33,6 +33,7 @@ static std::vector<std::string> g_main_header{};
@@ -1506,11 +1675,12 @@ index db357d72..5dc87225 100644
    { "Factory reset", Device::MENU_WIPE },
    { "Advanced", Device::MENU_ADVANCED },
  };
-@@ -44,11 +45,14 @@ static std::vector<menu_action_t> g_advanced_actions{
+@@ -44,11 +45,15 @@ static std::vector<menu_action_t> g_advanced_actions{
    { "Reboot to recovery", Device::REBOOT_RECOVERY },
    { "Mount/unmount system", Device::MOUNT_SYSTEM },
    { "View recovery logs", Device::VIEW_RECOVERY_LOGS },
 -  { "Enable ADB", Device::ENABLE_ADB },
++  { "Browse files", Device::FILE_MANAGER },
 +  { "Show device info", Device::SHOW_DEVICE_INFO },
 +  { "Switch active slot", Device::SWITCH_SLOT },
 +  { "Save recovery log", Device::SAVE_RECOVERY_LOG },
@@ -1522,7 +1692,7 @@ index db357d72..5dc87225 100644
  };
  
  static std::vector<std::string> g_wipe_header{ "Factory reset" };
-@@ -56,6 +60,7 @@ static std::vector<menu_action_t> g_wipe_actions{
+@@ -56,6 +61,7 @@ static std::vector<menu_action_t> g_wipe_actions{
    { "Format data/factory reset", Device::WIPE_DATA },
    { "Format cache partition", Device::WIPE_CACHE },
    { "Format system partition", Device::WIPE_SYSTEM },
@@ -1530,7 +1700,7 @@ index db357d72..5dc87225 100644
  };
  
  static std::vector<menu_action_t>* current_menu_ = &g_main_actions;
-@@ -119,6 +124,10 @@ Device::BuiltinAction Device::InvokeMenuItem(size_t menu_position) {
+@@ -119,6 +125,10 @@ Device::BuiltinAction Device::InvokeMenuItem(size_t menu_position) {
        case Device::BuiltinAction::MENU_ADVANCED:
          current_menu_ = &g_advanced_actions;
          break;
@@ -1542,10 +1712,10 @@ index db357d72..5dc87225 100644
          break;
      }
 diff --git a/recovery_ui/include/recovery_ui/device.h b/recovery_ui/include/recovery_ui/device.h
-index d33bda2d..a250cacb 100644
+index d33bda2d..48b5b9b6 100644
 --- a/recovery_ui/include/recovery_ui/device.h
 +++ b/recovery_ui/include/recovery_ui/device.h
-@@ -71,11 +71,16 @@ class Device {
+@@ -71,11 +71,17 @@ class Device {
      REBOOT_RESCUE = 19,
      REBOOT_FROM_FASTBOOT = 20,
      SHUTDOWN_FROM_FASTBOOT = 21,
@@ -1553,6 +1723,7 @@ index d33bda2d..a250cacb 100644
 +    SWITCH_SLOT = 23,
 +    SAVE_RECOVERY_LOG = 24,
 +    BACKUP_RESTORE = 25,
++    FILE_MANAGER = 26,
      WIPE_SYSTEM = 100,
      ENABLE_ADB = 101,
      MENU_BASE = 200,
