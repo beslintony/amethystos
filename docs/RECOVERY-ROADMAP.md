@@ -28,7 +28,7 @@ FT3683G IRQ raw THP frame -> focaltech_touch raw ring
 ```
 Key calibration facts measured on device:
 - Header validated: `proto=0xa5 sub=0x5f len44=2859 col=38 row=17 len2c=2859`, hdr bad=0.
-- Idle scan ~3 Hz until first touch; active scan 120 Hz afterwards (idle low-power scan).
+ - Idle no-touch heartbeat frames ~1.06 Hz (active scan 120 Hz; low-power analog touch wake).
 - Real finger hold: `min diff -700..-830`; baseline drift absorbs positive phantom offsets
   (touch-during-baseline contamination must not lock a positive node forever).
 - LE parsing of mutual array produces phantom storm (all 10 slots, auto-navigation); wire is BE.
@@ -228,9 +228,28 @@ Implemented in `0006-bootable-recovery.patch` (source: `bootable/recovery`) and 
   `/tmp/touchmode.failed` with reason, 20 ms open/bind retry quantization,
   diagnostics moved after ready.
 
-Device qualification is pending because the test device dropped off USB during
-implementation; host tests and `AMETHYST_RECOVERY_UI_V2=1` recoveryimage builds pass.
-Checklist once reconnected: startup Boot->Home no log flash, touch + keys-only
-walkthrough of every screen, universal slider tiers, backup/restore/file manager/logs/
-device info/slot switch, signed OTA/sideload cancel/verify failures, idle frame/wake
-counters, backlight 140/screensaver, touch readiness timings, and rollback image.
+Device qualification completed on device (2026-12-15) with a temporary scripted-input
+harness (removed from the final image): Boot->Home startup, font baseline/advance,
+menu press feedback, touch + Volume focus on the app-bar Back, Power hold Back and
+confirm (visible fill, stage freshness), universal slider tiers and critical two-stage
+flow, Message dismiss-anywhere, Document/file text viewer, Device info, File manager
+provider actions/delete, Save log, slot-switch failure path, and touch readiness.
+
+Latest live-feedback fixes folded into the final candidate:
+- Font atlases now use a fixed baseline and fixed advance per row (no per-glyph
+  recentering); body/menu/title sizes adjusted to keep 1 px ink margins.
+- Menu screens implement the app-bar Back touch target; Volume Up from row 0
+  focuses Back, Volume Down returns to row 0, Power activates focused Back; Power
+  hold (1 s) remains Back on all non-root screens.
+- Raw input `FlushInput()` only arms the neutral-frame gate when a finger is still
+  down across a transition. Previously it armed after every completed touch-up,
+  dropping the next tap's down frame until a no-touch frame arrived (perceived as
+  laggy / lost taps and intermittent dead Back taps).
+- Menu rows highlight on touch-down; slider drag redraws are capped at 60 fps.
+- Recovery-only sepolicy allows shell-user ADB to write diagnostics/scripts in /tmp;
+  the temporary test hooks and `/tmp/touchmode_cmd` are not present in the final
+  image.
+
+Remaining polish: measure real-finger first-tap latency after idle, validate signed
+OTA/sideload cancel/failure cases and screensaver idle counters, and commit device
+tree/patch artifacts.

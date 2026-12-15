@@ -284,9 +284,9 @@ def _(d):
 # Modern UI font atlases and brand mark (generated only on the host).
 FONT_SPECS = [
     # name, cell_w, cell_h, source_px, ttf file
-    ("am_font_body", 32, 64, 48, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_body", 32, 64, 47, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
     ("am_font_menu", 40, 80, 60, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
-    ("am_font_title", 48, 96, 72, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    ("am_font_title", 48, 96, 70, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
 ]
 
 
@@ -295,17 +295,22 @@ def gen_font_atlas(out, name, cell_w, cell_h, px_size, ttf_dir, regular_file, bo
     draw = ImageDraw.Draw(image)
     for row, ttf_file in enumerate((regular_file, bold_file)):
         font = ImageFont.truetype(os.path.join(ttf_dir, ttf_file), px_size)
+        ascent, descent = font.getmetrics()
+        # Fixed baseline per row so every glyph sits on the same line.
+        baseline = row * cell_h + (cell_h + ascent - descent) // 2
+        advance = font.getlength("M")
+        pen_x = (cell_w - advance) / 2.0
         for idx in range(96):
             ch = chr(0x20 + idx)
-            bx0, by0, bx1, by1 = draw.textbbox((0, 0), ch, font=font)
-            w = bx1 - bx0
-            h = by1 - by0
-            if w > cell_w - 2 or h > cell_h - 2:
+            cell_x = idx * cell_w
+            if ch == " ":
+                continue
+            draw.text((cell_x + pen_x, baseline), ch, font=font, fill=255, anchor="ls")
+            # Validate each glyph stays inside its cell.
+            bx = draw.textbbox((cell_x + pen_x, baseline), ch, font=font, anchor="ls")
+            if bx[0] < cell_x or bx[2] > cell_x + cell_w or bx[1] < row * cell_h or bx[3] > (row + 1) * cell_h:
                 raise RuntimeError(
-                    f"{name}: glyph {ch!r} ink {w}x{h} does not fit {cell_w}x{cell_h}")
-            cx = idx * cell_w + (cell_w - w) // 2 - bx0
-            cy = row * cell_h + (cell_h - h) // 2 - by0
-            draw.text((cx, cy), ch, font=font, fill=255)
+                    f"{name}: glyph {ch!r} bbox {bx} exceeds cell {idx} row {row}")
     # Assert no ink touches a cell boundary.
     pix = image.load()
     for row in range(2):
@@ -321,7 +326,6 @@ def gen_font_atlas(out, name, cell_w, cell_h, px_size, ttf_dir, regular_file, bo
                         raise RuntimeError(f"{name}: ink touches vertical cell boundary")
     assert image.mode == "L"
     image.save(os.path.join(out, name + ".png"), optimize=True)
-
 
 def gen_brand_mark(out):
     # 128x128 one-channel alpha mask: faceted Amethyst diamond.
