@@ -226,7 +226,9 @@ Implemented in `0006-bootable-recovery.patch` (source: `bootable/recovery`) and 
   `scripts/gen-recovery-ui-assets.py`; packaged in `/res/images`.
 - **Device touchmode**: atomic `/tmp/touchmode.ready` after baseline/self-test,
   `/tmp/touchmode.failed` with reason, 20 ms open/bind retry quantization,
-  diagnostics moved after ready.
+  diagnostics moved after ready; touch kernel modules (`xiaomi_touch.ko`,
+  `focaltech_touch.ko`) are now packaged directly in `ramdisk-recovery` so
+  both A/B recovery slots have touch independent of vendor_boot.
 
 Device qualification completed on device (2026-12-15) with a temporary scripted-input
 harness (removed from the final image): Boot->Home startup, font baseline/advance,
