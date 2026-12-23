@@ -7,6 +7,11 @@
   `17 · AmethystOS 0.6.4`, and Build number shows
   `AmethystOS 0.6.4 (CP2A.260605.016)` — no LineageOS wording in the UI. The
   `ro.lineage.*` properties stay intact for OTA and MindTheGapps survival.
+- **Recovery typography:** modern recovery UI uses proportional **Noto Sans**
+  font atlases for body, menu and boot/title text instead of the old
+  RobotoMono bitmap look, with per-glyph centering and larger readable cells.
+- **Icon branding:** Settings and Launcher adaptive icons now use the faceted
+  Amethyst crystal instead of the stock LineageOS gear/circle mark.
 - **App-drawer search finds more than installed apps:** when no app matches,
   Trebuchet indexes local files from MediaStore and shows ranked file results
   plus **Search Play Store** and **Search Files** actions. The in-memory index
