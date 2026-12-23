@@ -83,7 +83,7 @@ index 13b35938..b5cd74a0 100644
 +  return kFastbootMenuActions[chosen.index].second;
  }
 diff --git a/install/adb_install.cpp b/install/adb_install.cpp
-index 24b937b3..9c3c13ed 100644
+index 24b937b3..82622de7 100644
 --- a/install/adb_install.cpp
 +++ b/install/adb_install.cpp
 @@ -29,8 +29,13 @@
@@ -1103,16 +1103,11 @@ index 24b937b3..9c3c13ed 100644
  InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinAction* reboot_action) {
    // Save the usb state to restore after the sideload operation.
    std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
-@@ -362,38 +957,23 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
+@@ -362,38 +957,17 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
    }
  
    RecoveryUI* ui = device->GetUI();
-+  // AmethystOS: keep the waiting instruction visible in the status strip
-+  // even when menu log output is not shown.
-+  ui->SetOperationStatus(
-+      RecoveryUI::OperationStatus::RUNNING,
-+      rescue_mode ? "Waiting for rescue commands" : "Run: adb sideload <zip>");
- 
+-
    InstallResult install_result = INSTALL_NONE;
 -  std::map<MinadbdCommand, CommandFunction> command_map{
 -    { MinadbdCommand::kInstall, std::bind(&AdbInstallPackageHandler, device, &install_result) },
