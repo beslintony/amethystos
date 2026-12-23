@@ -28,11 +28,253 @@ index 9148a9d23f1..585fc9401fa 100644
              android:summary="@string/summary_placeholder"
              settings:enableCopying="true"
              settings:controller="com.android.settings.deviceinfo.firmwareversion.LineageVersionDetailPreferenceController"/>
+diff --git a/src/com/android/settings/deviceinfo/AmethystVersion.java b/src/com/android/settings/deviceinfo/AmethystVersion.java
+new file mode 100644
+index 00000000000..3a81b1eb96a
+--- /dev/null
++++ b/src/com/android/settings/deviceinfo/AmethystVersion.java
+@@ -0,0 +1,60 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.deviceinfo;
++
++import android.os.Build;
++import android.os.SystemProperties;
++
++/**
++ * Centralized AmethystOS version strings for About phone.
++ *
++ * <p>AmethystOS is the product users see; the upstream LineageOS properties stay in place for
++ * OTA metadata and GApps survival, but are intentionally not surfaced in the UI.
++ */
++public final class AmethystVersion {
++    private static final String PROP_AMETHYSTOS_VERSION = "ro.amethystos.version";
++    private static final String OS_NAME = "AmethystOS";
++
++    private AmethystVersion() {}
++
++    public static String getVersionNumber() {
++        return SystemProperties.get(PROP_AMETHYSTOS_VERSION, "");
++    }
++
++    public static String getAndroidVersion() {
++        return Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY;
++    }
++
++    /** Summary for the "AmethystOS version" row: e.g. "0.6.4 (Android 17)". */
++    public static String getOsVersionDisplay() {
++        final String version = getVersionNumber();
++        final String android = getAndroidVersion();
++        if (version.isEmpty()) {
++            return "Android " + android;
++        }
++        return version + " (Android " + android + ")";
++    }
++
++    /** Summary for the "Android version" row: e.g. "17 · AmethystOS 0.6.4". */
++    public static String getAndroidVersionDisplay() {
++        final String version = getVersionNumber();
++        final String android = getAndroidVersion();
++        if (version.isEmpty()) {
++            return android;
++        }
++        return android + " \u00b7 " + OS_NAME + " " + version;
++    }
++
++    /** Summary for the "Build number" row: e.g. "AmethystOS 0.6.4 (CP2A.260605.016)". */
++    public static String getBuildNumberDisplay() {
++        final String version = getVersionNumber();
++        final String buildId = Build.ID;
++        if (version.isEmpty()) {
++            return OS_NAME + " (" + buildId + ")";
++        }
++        return OS_NAME + " " + version + " (" + buildId + ")";
++    }
++}
+diff --git a/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java b/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+index 76bdd47ca25..2bc53e38413 100644
+--- a/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/BuildNumberPreferenceController.java
+@@ -22,7 +22,6 @@ import android.app.settings.SettingsEnums;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.content.pm.ResolveInfo;
+-import android.os.Build;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+ import android.text.BidiFormatter;
+@@ -35,6 +34,7 @@ import androidx.preference.Preference;
+ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
+ import com.android.settings.R;
+ import com.android.settings.Utils;
++import com.android.settings.deviceinfo.AmethystVersion;
+ import com.android.settings.biometrics.IdentityCheckBiometricErrorDialog;
+ import com.android.settings.core.BasePreferenceController;
+ import com.android.settings.core.InstrumentedPreferenceFragment;
+@@ -82,7 +82,8 @@ public class BuildNumberPreferenceController extends BasePreferenceController im
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return BidiFormatter.getInstance().unicodeWrap(Build.DISPLAY);
++        return BidiFormatter.getInstance().unicodeWrap(
++                AmethystVersion.getBuildNumberDisplay());
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/deviceinfo/aboutphone/MyDeviceInfoApiFirstScreen.kt b/src/com/android/settings/deviceinfo/aboutphone/MyDeviceInfoApiFirstScreen.kt
+index ae0efad05fe..4c042bd22a8 100644
+--- a/src/com/android/settings/deviceinfo/aboutphone/MyDeviceInfoApiFirstScreen.kt
++++ b/src/com/android/settings/deviceinfo/aboutphone/MyDeviceInfoApiFirstScreen.kt
+@@ -25,6 +25,7 @@ import android.os.Build
+ import android.os.SystemClock
+ import android.provider.Settings.Global.DEVICE_NAME
+ import com.android.settings.R
++import com.android.settings.deviceinfo.AmethystVersion
+ import com.android.settings.flags.Flags
+ import com.android.settings.wifi.tether.WifiDeviceNameTextValidator
+ import com.android.settingslib.datastore.Permissions
+@@ -98,7 +99,7 @@ class MyDeviceInfoApiFirstScreen :
+         ) {
+             sensitivityLevel(SensitivityLevel.DO_NOT_EXPOSE)
+ 
+-            get { execute { Build.DISPLAY } }
++            get { execute { AmethystVersion.getBuildNumberDisplay() } }
+         }
+ 
+         preference(
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreference.kt b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreference.kt
+index 9ba5b54e501..7521ef37c05 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreference.kt
++++ b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreference.kt
+@@ -18,7 +18,6 @@ package com.android.settings.deviceinfo.firmwareversion
+ 
+ import android.content.Context
+ import android.content.Intent
+-import android.os.Build
+ import android.os.SystemClock
+ import android.os.UserHandle
+ import android.os.UserManager
+@@ -27,6 +26,7 @@ import com.android.internal.app.PlatLogoActivity
+ import com.android.settings.R
+ import com.android.settings.Utils
+ import com.android.settings.contract.TAG_DEVICE_STATE_PREFERENCE
++import com.android.settings.deviceinfo.AmethystVersion
+ import com.android.settingslib.RestrictedLockUtils
+ import com.android.settingslib.RestrictedLockUtilsInternal
+ import com.android.settingslib.datastore.KeyValueStore
+@@ -72,7 +72,7 @@ class FirmwareVersionDetailPreference :
+     override fun storage(context: Context): KeyValueStore = createSummaryStorage(context, key)
+ 
+     override fun getSummary(context: Context): CharSequence? =
+-        Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY
++        AmethystVersion.getAndroidVersionDisplay()
+ 
+     override fun bind(preference: Preference, metadata: PreferenceMetadata) {
+         super.bind(preference, metadata)
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreferenceController.java
+index 7b0b2a67c63..8ac0ddb06c3 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionDetailPreferenceController.java
+@@ -18,7 +18,6 @@ package com.android.settings.deviceinfo.firmwareversion;
+ 
+ import android.content.Context;
+ import android.content.Intent;
+-import android.os.Build;
+ import android.os.SystemClock;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+@@ -30,6 +29,7 @@ import androidx.preference.Preference;
+ 
+ import com.android.settings.Utils;
+ import com.android.settings.core.BasePreferenceController;
++import com.android.settings.deviceinfo.AmethystVersion;
+ import com.android.settingslib.RestrictedLockUtils;
+ import com.android.settingslib.RestrictedLockUtilsInternal;
+ 
+@@ -74,7 +74,7 @@ public class FirmwareVersionDetailPreferenceController extends BasePreferenceCon
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY;
++        return AmethystVersion.getAndroidVersionDisplay();
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionPreferenceController.java
+index 6cf02a06cb9..89588de638f 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionPreferenceController.java
+@@ -17,9 +17,9 @@
+ package com.android.settings.deviceinfo.firmwareversion;
+ 
+ import android.content.Context;
+-import android.os.Build;
+ 
+ import com.android.settings.core.BasePreferenceController;
++import com.android.settings.deviceinfo.AmethystVersion;
+ 
+ public class FirmwareVersionPreferenceController extends BasePreferenceController {
+ 
+@@ -34,6 +34,6 @@ public class FirmwareVersionPreferenceController extends BasePreferenceControlle
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY;
++        return AmethystVersion.getAndroidVersionDisplay();
+     }
+ }
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt
+index 005827ab15a..f43400ddc89 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt
++++ b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt
+@@ -18,12 +18,12 @@ package com.android.settings.deviceinfo.firmwareversion
+ 
+ import android.app.settings.SettingsEnums
+ import android.content.Context
+-import android.os.Build
+ import androidx.fragment.app.Fragment
+ import com.android.settings.R
+ import com.android.settings.Settings.FirmwareVersionActivity
+ import com.android.settings.contract.TAG_DEVICE_STATE_SCREEN
+ import com.android.settings.core.PreferenceScreenMixin
++import com.android.settings.deviceinfo.AmethystVersion
+ import com.android.settings.utils.makeLaunchIntent
+ import com.android.settingslib.metadata.PreferenceMetadata
+ import com.android.settingslib.metadata.PreferenceSummaryProvider
+@@ -47,7 +47,7 @@ open class FirmwareVersionScreen : PreferenceScreenMixin, PreferenceSummaryProvi
+         get() = R.string.firmware_version
+ 
+     override fun getSummary(context: Context): CharSequence? =
+-        Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY
++        AmethystVersion.getAndroidVersionDisplay()
+ 
+     override val keywords: Int
+         get() = R.string.keywords_android_version
 diff --git a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
-index 913207039f8..8c9cc49ec3e 100644
+index 913207039f8..ab0626f4dab 100644
 --- a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
 +++ b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
-@@ -47,7 +47,7 @@ class LineageVersionDetailPreference :
+@@ -18,15 +18,14 @@ package com.android.settings.deviceinfo.firmwareversion
+ 
+ import android.content.Context
+ import android.content.Intent
+-import android.os.Build
+ import android.os.SystemClock
+-import android.os.SystemProperties
+ import android.os.UserHandle
+ import android.os.UserManager
+ import androidx.preference.Preference
+ import com.android.settings.R
+ import com.android.settings.Utils
+ import com.android.settings.contract.TAG_DEVICE_STATE_PREFERENCE
++import com.android.settings.deviceinfo.AmethystVersion
+ import com.android.settingslib.RestrictedLockUtils
+ import com.android.settingslib.RestrictedLockUtilsInternal
+ import com.android.settingslib.metadata.PreferenceMetadata
+@@ -47,7 +46,7 @@ class LineageVersionDetailPreference :
          get() = R.string.os_firmware_version_purpose
  
      override val title: Int
@@ -41,64 +283,130 @@ index 913207039f8..8c9cc49ec3e 100644
  
      override val indexable
          get() = false
-@@ -65,8 +65,18 @@ class LineageVersionDetailPreference :
-         preference.onPreferenceClickListener = this
+@@ -66,7 +65,7 @@ class LineageVersionDetailPreference :
      }
  
--    override fun getSummary(context: Context): CharSequence =
+     override fun getSummary(context: Context): CharSequence =
 -        SystemProperties.get(LINEAGE_VERSION_PROPERTY, context.getString(R.string.unknown));
-+    override fun getSummary(context: Context): CharSequence {
-+        val amethystVersion = SystemProperties.get(AMETHYSTOS_VERSION_PROPERTY, "")
-+        if (amethystVersion.isNotEmpty()) {
-+            val baseVersion = SystemProperties.get(LINEAGE_BUILD_VERSION_PROPERTY, "")
-+            return if (baseVersion.isNotEmpty()) {
-+                "AmethystOS $amethystVersion (LineageOS $baseVersion base)"
-+            } else {
-+                "AmethystOS $amethystVersion"
-+            }
-+        }
-+        return SystemProperties.get(LINEAGE_VERSION_PROPERTY, context.getString(R.string.unknown))
-+    }
++        AmethystVersion.getOsVersionDisplay()
  
      // return true swallows the click event, while return false will start the intent
      override fun onPreferenceClick(preference: Preference): Boolean {
-@@ -105,6 +115,8 @@ class LineageVersionDetailPreference :
+@@ -105,10 +104,9 @@ class LineageVersionDetailPreference :
          const val ACTIVITY_TRIGGER_COUNT = 3
          const val DELAY_TIMER_MILLIS = 500L
  
-+        const val AMETHYSTOS_VERSION_PROPERTY: String = "ro.amethystos.version"
-+        const val LINEAGE_BUILD_VERSION_PROPERTY: String = "ro.lineage.build.version"
-         const val LINEAGE_VERSION_PROPERTY: String = "ro.lineage.version"
- 
-         const val PLATLOGO_PACKAGE_NAME: String = "org.lineageos.lineageparts"
+-        const val LINEAGE_VERSION_PROPERTY: String = "ro.lineage.version"
+-
+-        const val PLATLOGO_PACKAGE_NAME: String = "org.lineageos.lineageparts"
+-        const val PLATLOGO_ACTIVITY_CLASS: String = PLATLOGO_PACKAGE_NAME + ".logo.PlatLogoActivity"
++        // AmethystOS: use the AOSP PlatLogo instead of the LineageParts logo activity.
++        const val PLATLOGO_PACKAGE_NAME: String = "android"
++        const val PLATLOGO_ACTIVITY_CLASS: String = "com.android.internal.app.PlatLogoActivity"
+     }
+ }
+ // LINT.ThenChange(LineageVersionDetailPreferenceController.java)
 diff --git a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
-index b98ab96bfaf..6a40749837c 100644
+index b98ab96bfaf..79aeddf00d8 100644
 --- a/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
 +++ b/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
-@@ -42,6 +42,8 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+@@ -18,9 +18,7 @@ package com.android.settings.deviceinfo.firmwareversion;
+ 
+ import android.content.Context;
+ import android.content.Intent;
+-import android.os.Build;
+ import android.os.SystemClock;
+-import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.os.UserManager;
+ import android.text.TextUtils;
+@@ -32,6 +30,7 @@ import androidx.preference.Preference;
+ import com.android.settings.R;
+ import com.android.settings.Utils;
+ import com.android.settings.core.BasePreferenceController;
++import com.android.settings.deviceinfo.AmethystVersion;
+ import com.android.settingslib.RestrictedLockUtils;
+ import com.android.settingslib.RestrictedLockUtilsInternal;
+ 
+@@ -42,11 +41,10 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
      private static final int DELAY_TIMER_MILLIS = 500;
      private static final int ACTIVITY_TRIGGER_COUNT = 3;
  
-+    private static final String KEY_AMETHYSTOS_VERSION_PROP = "ro.amethystos.version";
-+    private static final String KEY_LINEAGE_BUILD_VERSION_PROP = "ro.lineage.build.version";
-     private static final String KEY_LINEAGE_VERSION_PROP = "ro.lineage.version";
+-    private static final String KEY_LINEAGE_VERSION_PROP = "ro.lineage.version";
+-
+-    private static final String PLATLOGO_PACKAGE_NAME = "org.lineageos.lineageparts";
++    // AmethystOS: use the AOSP PlatLogo instead of the LineageParts logo activity.
++    private static final String PLATLOGO_PACKAGE_NAME = "android";
+     private static final String PLATLOGO_ACTIVITY_CLASS =
+-            PLATLOGO_PACKAGE_NAME + ".logo.PlatLogoActivity";
++            "com.android.internal.app.PlatLogoActivity";
  
-     private static final String PLATLOGO_PACKAGE_NAME = "org.lineageos.lineageparts";
-@@ -77,6 +79,14 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+     private final UserManager mUserManager;
+     private final long[] mHits = new long[ACTIVITY_TRIGGER_COUNT];
+@@ -77,8 +75,7 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
  
      @Override
      public CharSequence getSummary() {
-+        final String amethystVersion = SystemProperties.get(KEY_AMETHYSTOS_VERSION_PROP, "");
-+        if (!TextUtils.isEmpty(amethystVersion)) {
-+            final String baseVersion = SystemProperties.get(KEY_LINEAGE_BUILD_VERSION_PROP, "");
-+            if (!TextUtils.isEmpty(baseVersion)) {
-+                return "AmethystOS " + amethystVersion + " (LineageOS " + baseVersion + " base)";
-+            }
-+            return "AmethystOS " + amethystVersion;
-+        }
-         return SystemProperties.get(KEY_LINEAGE_VERSION_PROP,
-                 mContext.getString(R.string.unknown));
+-        return SystemProperties.get(KEY_LINEAGE_VERSION_PROP,
+-                mContext.getString(R.string.unknown));
++        return AmethystVersion.getOsVersionDisplay();
      }
+ 
+     @Override
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreference.kt b/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreference.kt
+index a048a161111..8e4b4ae5786 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreference.kt
++++ b/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreference.kt
+@@ -17,12 +17,12 @@
+ package com.android.settings.deviceinfo.firmwareversion
+ 
+ import android.content.Context
+-import android.os.Build
+ import android.text.BidiFormatter
+ import android.view.View.LAYOUT_DIRECTION_RTL
+ import androidx.preference.Preference
+ import com.android.settings.R
+ import com.android.settings.contract.TAG_DEVICE_STATE_PREFERENCE
++import com.android.settings.deviceinfo.AmethystVersion
+ import com.android.settingslib.datastore.KeyValueStore
+ import com.android.settingslib.metadata.PersistentPreference
+ import com.android.settingslib.metadata.PreferenceMetadata
+@@ -56,7 +56,8 @@ class SimpleBuildNumberPreference :
+ 
+     override fun getSummary(context: Context): CharSequence? {
+         val isRtl = context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL
+-        return BidiFormatter.getInstance(isRtl).unicodeWrap(Build.DISPLAY)
++        return BidiFormatter.getInstance(isRtl).unicodeWrap(
++            AmethystVersion.getBuildNumberDisplay())
+     }
+ 
+     override fun bind(preference: Preference, metadata: PreferenceMetadata) {
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java
+index 11988f7002e..189eaed2de9 100644
+--- a/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/firmwareversion/SimpleBuildNumberPreferenceController.java
+@@ -17,10 +17,10 @@
+ package com.android.settings.deviceinfo.firmwareversion;
+ 
+ import android.content.Context;
+-import android.os.Build;
+ import android.text.BidiFormatter;
+ 
+ import com.android.settings.core.BasePreferenceController;
++import com.android.settings.deviceinfo.AmethystVersion;
+ 
+ // LINT.IfChange
+ public class SimpleBuildNumberPreferenceController extends BasePreferenceController {
+@@ -37,7 +37,8 @@ public class SimpleBuildNumberPreferenceController extends BasePreferenceControl
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return BidiFormatter.getInstance().unicodeWrap(Build.DISPLAY);
++        return BidiFormatter.getInstance().unicodeWrap(
++                AmethystVersion.getBuildNumberDisplay());
+     }
+ }
+ // LINT.ThenChange(SimpleBuildNumberPreference.kt)
 diff --git a/src/com/android/settings/display/BatteryPercentagePreferenceController.java b/src/com/android/settings/display/BatteryPercentagePreferenceController.java
 index b859c78af5f..ec9292af0c0 100644
 --- a/src/com/android/settings/display/BatteryPercentagePreferenceController.java

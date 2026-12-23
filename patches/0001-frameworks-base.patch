@@ -1,3 +1,131 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLegacySettingSyncer.kt b/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLegacySettingSyncer.kt
+index c1384e7629a9..e5c63df72e75 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLegacySettingSyncer.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLegacySettingSyncer.kt
+@@ -18,12 +18,10 @@
+ package com.android.systemui.keyguard.data.quickaffordance
+ 
+ import android.os.UserHandle
+-import android.provider.Settings
+ import com.android.systemui.dagger.SysUISingleton
+ import com.android.systemui.dagger.qualifiers.Application
+ import com.android.systemui.dagger.qualifiers.Background
+ import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanceLegacySettingSyncer.Companion.BINDINGS
+-import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+ import com.android.systemui.util.settings.SecureSettings
+ import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
+ import javax.inject.Inject
+@@ -70,24 +68,12 @@ constructor(
+     private val selectionsManager: KeyguardQuickAffordanceLocalUserSelectionManager,
+ ) {
+     companion object {
+-        private val BINDINGS =
+-            listOf(
+-                Binding(
+-                    settingsKey = Settings.Secure.LOCKSCREEN_SHOW_CONTROLS,
+-                    slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
+-                    affordanceId = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS,
+-                ),
+-                Binding(
+-                    settingsKey = Settings.Secure.LOCKSCREEN_SHOW_WALLET,
+-                    slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
+-                    affordanceId = BuiltInKeyguardQuickAffordanceKeys.QUICK_ACCESS_WALLET,
+-                ),
+-                Binding(
+-                    settingsKey = Settings.Secure.LOCK_SCREEN_SHOW_QR_CODE_SCANNER,
+-                    slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
+-                    affordanceId = BuiltInKeyguardQuickAffordanceKeys.QR_CODE_SCANNER,
+-                ),
+-            )
++        // AmethystOS ships custom camera/torch defaults in the lock-screen slots. The legacy
++        // settings syncer used to mirror upstream defaults (home/wallet) and the legacy QR-scanner
++        // default (true upstream) into the bottom_end slot, which masked those defaults and
++        // appended a second affordance to a capacity-1 slot. Keep the bindings empty; all
++        // affordances remain selectable in the Quick Affordances picker.
++        private val BINDINGS = emptyList<Binding>()
+     }
+ 
+     fun startSyncing(
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLocalUserSelectionManager.kt b/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLocalUserSelectionManager.kt
+index 01ff0e1344c6..4bd6477b3c91 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLocalUserSelectionManager.kt
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/data/quickaffordance/KeyguardQuickAffordanceLocalUserSelectionManager.kt
+@@ -20,6 +20,7 @@ package com.android.systemui.keyguard.data.quickaffordance
+ import android.content.Context
+ import android.content.IntentFilter
+ import android.content.SharedPreferences
++import android.provider.Settings
+ import com.android.systemui.backup.BackupHelper
+ import com.android.systemui.broadcast.BroadcastDispatcher
+ import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
+@@ -129,6 +130,8 @@ constructor(
+             return defaults
+         }
+ 
++        migrateLegacyDefaults()
++
+         val slotKeys = sharedPrefs.all.keys.filter { it.startsWith(KEY_PREFIX_SLOT) }
+         val result =
+             slotKeys
+@@ -175,11 +178,58 @@ constructor(
+         )
+     }
+ 
++    /**
++     * AmethystOS one-time migration: previous builds persisted upstream defaults (home/wallet)
++     * plus the auto-synced QR scanner into the slots. Clear only those known default artifacts so
++     * the new torch/camera defaults apply after an upgrade, while preserving explicit camera/torch
++     * or "None" choices.
++     */
++    private fun migrateLegacyDefaults() {
++        if (sharedPrefs.getBoolean(KEY_MIGRATION_DONE, false)) {
++            return
++        }
++        val editor = sharedPrefs.edit()
++        for ((slotId, legacyValues) in LEGACY_DEFAULT_SELECTIONS) {
++            val key = "$KEY_PREFIX_SLOT$slotId"
++            val saved = sharedPrefs.getString(key, null)
++            if (saved != null && saved in legacyValues) {
++                editor.remove(key)
++            }
++        }
++        val resolver = context.contentResolver
++        for (setting in LEGACY_AFFORDANCE_SETTINGS) {
++            try {
++                Settings.Secure.putInt(resolver, setting, 0)
++            } catch (_: RuntimeException) {
++                // Best effort; the legacy syncer bindings are disabled anyway.
++            }
++        }
++        editor.putBoolean(KEY_MIGRATION_DONE, true).apply()
++    }
++
+     companion object {
+         private const val TAG = "KeyguardQuickAffordancePrimaryUserSelectionManager"
+         const val FILE_NAME = "quick_affordance_selections"
+         private const val KEY_PREFIX_SLOT = "slot_"
+         private const val SLOT_AFFORDANCES_DELIMITER = ":"
+         private const val AFFORDANCE_DELIMITER = ","
++        private const val KEY_MIGRATION_DONE = "amethyst_camera_torch_defaults_v1"
++        private val LEGACY_DEFAULT_SELECTIONS =
++            mapOf(
++                "bottom_start" to setOf("home", "home,qr_code_scanner"),
++                "bottom_end" to
++                    setOf(
++                        "wallet",
++                        "qr_code_scanner",
++                        "wallet,qr_code_scanner",
++                        "qr_code_scanner,wallet",
++                    ),
++            )
++        private val LEGACY_AFFORDANCE_SETTINGS =
++            arrayOf(
++                Settings.Secure.LOCKSCREEN_SHOW_CONTROLS,
++                Settings.Secure.LOCKSCREEN_SHOW_WALLET,
++                Settings.Secure.LOCK_SCREEN_SHOW_QR_CODE_SCANNER,
++            )
+     }
+ }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt b/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt
 index 316a326def8d..9b6ea37559f0 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/pipeline/data/repository/UserTileSpecRepository.kt

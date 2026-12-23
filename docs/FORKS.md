@@ -14,6 +14,9 @@ Upstream: `Daxandere/android_device_xiaomi_amethyst`
 | Add `hardware/qcom-caf/wlan` + `qcwcn` namespaces | LineageOS 24 exposes WLAN modules in sub-namespaces |
 | Exclude `vendor/st/opensource/keymaster` | The device uses prebuilt ST keymint/ESE `odm` blobs; the source tree collides with their module names |
 | Let `dolby.mk` own the Dolby VINTF fragments | The BoardConfig fallback added the same `media.c2` fragment twice; the VINTF assembler rejects duplicates |
+| Lock screen shortcut defaults | `SystemUIOverlayAmethyst` defaults to torch (bottom-left) + camera (bottom-right); `SettingsProviderOverlayAmethyst` disables the legacy QR scanner default so it cannot append a second affordance to the camera slot |
+| Launcher file-search access | `configs/default-permissions/default-permissions_com.android.launcher3.xml` pre-grants media permissions; `AmethystParts` boot receiver grants `MANAGE_EXTERNAL_STORAGE` app-op to `com.android.launcher3` so the app drawer can index local files |
+| `Launcher3QuickStep` dexpreopt | Corrected the stale `TrebuchetQuickStep` module name in `PRODUCT_DEXPREOPT_SPEED_APPS` |
 
 Branch `amethystos/performance` adds the 0.2 work: ADPF, GAME/LOW_POWER/
 EXPENSIVE_RENDERING hints and 60 Hz AOD. It is not merged into the release
@@ -42,11 +45,12 @@ To avoid maintaining full forks of large LineageOS repositories, small UI/brandi
 
 | Patch | Target repo | Purpose |
 |---|---|---|
-| `0001-frameworks-base.patch` | `frameworks/base` | Backgrounded legacy `TorchTileService` → `flashlight` QS migration; `CircleBatteryBody` proportional font-scale-immune % (including `100` & while charging) |
-| `0002-packages-apps-Settings.patch` | `packages/apps/Settings` | About phone `AmethystOS <ver> (LineageOS 24.0 base)` display; `BatteryPercentageSwitchPreference` & controller wired to `LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT` |
-| `0003-packages-apps-Updater.patch` | `packages/apps/Updater` | Hero `ro.amethystos.version` display + `LOS 24.0` subtitle, 3D crystal facets, faceted diamond AGSL background shader, Material You `primary` Lottie tinting, consistent notification version |
+| `0001-frameworks-base.patch` | `frameworks/base` | Backgrounded legacy `TorchTileService` → `flashlight` QS migration; `CircleBatteryBody` proportional font-scale-immune % (including `100` & while charging); disable legacy quick-affordance setting sync and migrate old home/wallet+QR artifacts so the camera/torch lock-screen defaults apply |
+| `0002-packages-apps-Settings.patch` | `packages/apps/Settings` | AmethystOS-only About phone version/build/Android-version labels (no LineageOS text); `BatteryPercentageSwitchPreference` & controller wired to `LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT` |
+| `0003-packages-apps-Updater.patch` | `packages/apps/Updater` | Hero `ro.amethystos.version` display, `AmethystOS` Android-version line (no `LOS` wording), 3D crystal facets, faceted diamond AGSL background shader, Material You `primary` Lottie tinting, consistent notification version |
 | `0004-packages-apps-LineageParts.patch` | `packages/apps/LineageParts` | Empty `stats_lineage_url` early return in `StatsUploadJobService` (prevents retry loop when telemetry URL is cleared) |
 | `0005-vendor-lineage.patch` | `vendor/lineage` | Sets `ro.lineagelegal.url` to `https://beslintony.github.io/amethystos/legal.html` |
+| `0010-packages-apps-Launcher3.patch` | `packages/apps/Launcher3` | App-drawer search falls back to indexed local files + Play Store/Files search actions when no installed app matches; full-width result rows and open-count/recency/fuzzy file ranking |
 
 Recovery branding (`bootable/recovery` PNGs + Calm Amethyst `screen_ui.cpp` colors) is applied reproducibly via `./scripts/rebrand-recovery.py`.
 

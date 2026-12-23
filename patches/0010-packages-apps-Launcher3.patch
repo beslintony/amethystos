@@ -1,0 +1,1882 @@
+diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
+index 384a217f5a..30861ee3cc 100644
+--- a/AndroidManifest-common.xml
++++ b/AndroidManifest-common.xml
+@@ -35,7 +35,12 @@
+     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+     <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
+     <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
++    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
++    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
++    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
++    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
++    <!-- AmethystOS indexed local-file search in the app drawer. -->
++    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
+diff --git a/res/drawable/ic_amethyst_file.xml b/res/drawable/ic_amethyst_file.xml
+new file mode 100644
+index 0000000000..d933ef6d2b
+--- /dev/null
++++ b/res/drawable/ic_amethyst_file.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-FileCopyrightText: 2026 AmethystOS
++     SPDX-License-Identifier: Apache-2.0 -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M14,2H6C4.9,2 4,2.9 4,4v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V8l-6,-6zM16,18H8v-2h8v2zM16,14H8v-2h8v2zM13,9V3.5L18.5,9H13z" />
++</vector>
+diff --git a/res/drawable/ic_amethyst_folder.xml b/res/drawable/ic_amethyst_folder.xml
+new file mode 100644
+index 0000000000..1234e9cda9
+--- /dev/null
++++ b/res/drawable/ic_amethyst_folder.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-FileCopyrightText: 2026 AmethystOS
++     SPDX-License-Identifier: Apache-2.0 -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M10,4H4C2.9,4 2,4.9 2,6v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2h-8l-2,-2z" />
++</vector>
+diff --git a/res/drawable/ic_amethyst_play_store.xml b/res/drawable/ic_amethyst_play_store.xml
+new file mode 100644
+index 0000000000..0290624611
+--- /dev/null
++++ b/res/drawable/ic_amethyst_play_store.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-FileCopyrightText: 2026 AmethystOS
++     SPDX-License-Identifier: Apache-2.0 -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M18,6h-2c0,-2.21 -1.79,-4 -4,-4S8,3.79 8,6H6c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2zM12,4c1.1,0 2,0.9 2,2h-4c0,-1.1 0.9,-2 2,-2zM12,15c-2.76,0 -5,-2.24 -5,-5h2c0,1.66 1.34,3 3,3s3,-1.34 3,-3h2c0,2.76 -2.24,5 -5,5z" />
++</vector>
+diff --git a/res/layout/amethyst_search_header.xml b/res/layout/amethyst_search_header.xml
+new file mode 100644
+index 0000000000..c8e5f03feb
+--- /dev/null
++++ b/res/layout/amethyst_search_header.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-FileCopyrightText: 2026 AmethystOS
++     SPDX-License-Identifier: Apache-2.0 -->
++<TextView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/amethyst_search_header"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:paddingStart="20dp"
++    android:paddingEnd="20dp"
++    android:paddingTop="14dp"
++    android:paddingBottom="4dp"
++    android:fontFamily="sans-serif-medium"
++    android:textColor="@color/materialColorPrimary"
++    android:textSize="12sp"
++    android:letterSpacing="0.08"
++    android:textAllCaps="true" />
+diff --git a/res/layout/amethyst_search_row.xml b/res/layout/amethyst_search_row.xml
+new file mode 100644
+index 0000000000..0b440bf36d
+--- /dev/null
++++ b/res/layout/amethyst_search_row.xml
+@@ -0,0 +1,54 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-FileCopyrightText: 2026 AmethystOS
++     SPDX-License-Identifier: Apache-2.0 -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:minHeight="64dp"
++    android:orientation="horizontal"
++    android:gravity="center_vertical"
++    android:paddingStart="20dp"
++    android:paddingEnd="20dp"
++    android:paddingTop="8dp"
++    android:paddingBottom="8dp"
++    android:background="?android:attr/selectableItemBackground"
++    android:clickable="true"
++    android:focusable="true">
++
++    <ImageView
++        android:id="@+id/amethyst_search_icon"
++        android:layout_width="40dp"
++        android:layout_height="40dp"
++        android:padding="8dp"
++        android:scaleType="fitCenter"
++        android:tint="@color/materialColorPrimary"
++        android:importantForAccessibility="no" />
++
++    <LinearLayout
++        android:layout_width="0dp"
++        android:layout_height="wrap_content"
++        android:layout_weight="1"
++        android:layout_marginStart="16dp"
++        android:orientation="vertical">
++
++        <TextView
++            android:id="@+id/amethyst_search_title"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:fontFamily="sans-serif-medium"
++            android:textColor="@color/materialColorOnSurface"
++            android:textSize="16sp"
++            android:singleLine="true"
++            android:ellipsize="end" />
++
++        <TextView
++            android:id="@+id/amethyst_search_subtitle"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="2dp"
++            android:textColor="@color/materialColorOnSurfaceVariant"
++            android:textSize="13sp"
++            android:singleLine="true"
++            android:ellipsize="middle" />
++    </LinearLayout>
++</LinearLayout>
+diff --git a/res/values/amethyst_strings.xml b/res/values/amethyst_strings.xml
+new file mode 100644
+index 0000000000..9de5fe5d9c
+--- /dev/null
++++ b/res/values/amethyst_strings.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-FileCopyrightText: 2026 AmethystOS
++     SPDX-License-Identifier: Apache-2.0 -->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="amethyst_search_files_header">Files</string>
++    <string name="amethyst_search_play_store_action">Search Play Store for “<xliff:g id="query" example="notes">%1$s</xliff:g>”</string>
++    <string name="amethyst_search_play_store_subtitle">Find apps and games on Google Play</string>
++    <string name="amethyst_search_files_action">Search Files for “<xliff:g id="query" example="notes">%1$s</xliff:g>”</string>
++    <string name="amethyst_search_files_subtitle">Look for it in your local files</string>
++    <string name="amethyst_search_internal_storage">Internal storage</string>
++</resources>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index f709a698e6..312e52119a 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -178,7 +178,7 @@
+ 
+     <!-- All Apps -->
+     <!-- Search bar text in the apps view. [CHAR_LIMIT=50] -->
+-    <string name="all_apps_search_bar_hint">Search apps</string>
++    <string name="all_apps_search_bar_hint">Search apps, files &amp; Play Store</string>
+     <!-- Loading apps text. [CHAR_LIMIT=50] -->
+     <string name="all_apps_loading_message">Loading apps&#8230;</string>
+     <!-- No-search-results text. [CHAR_LIMIT=50] -->
+diff --git a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
+index d2e844951c..abc096ee78 100644
+--- a/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
++++ b/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
+@@ -68,7 +68,7 @@ public abstract class BaseAllAppsAdapter
+     public static final int VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER = 1 << 7;
+     public static final int VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO = 1 << 8;
+     public static final int VIEW_TYPE_PRIVATE_SPACE_APP_ICON = 1 << 9;
+-    public static final int NEXT_ID = 10;
++    public static final int NEXT_ID = 13;
+ 
+     // Common view type masks
+     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
+@@ -356,6 +356,7 @@ public abstract class BaseAllAppsAdapter
+                 break;
+             default:
+                 if (mAdapterProvider.isViewSupported(holder.getItemViewType())) {
++                    holder.itemView.setTag(mApps.getAdapterItems().get(position));
+                     mAdapterProvider.onBindView(holder, position);
+                 }
+         }
+diff --git a/src/com/android/launcher3/allapps/search/AllAppsSearchUiDelegate.java b/src/com/android/launcher3/allapps/search/AllAppsSearchUiDelegate.java
+index 2347bfd5a7..ad683937f0 100644
+--- a/src/com/android/launcher3/allapps/search/AllAppsSearchUiDelegate.java
++++ b/src/com/android/launcher3/allapps/search/AllAppsSearchUiDelegate.java
+@@ -81,6 +81,6 @@ public class AllAppsSearchUiDelegate {
+ 
+     /** Creates the adapter provider for the main section. */
+     public SearchAdapterProvider<?> createMainAdapterProvider() {
+-        return new DefaultSearchAdapterProvider(mActivityContext);
++        return new AmethystSearchAdapterProvider(mActivityContext);
+     }
+ }
+diff --git a/src/com/android/launcher3/allapps/search/AmethystFileDocument.java b/src/com/android/launcher3/allapps/search/AmethystFileDocument.java
+new file mode 100644
+index 0000000000..957a1af9c9
+--- /dev/null
++++ b/src/com/android/launcher3/allapps/search/AmethystFileDocument.java
+@@ -0,0 +1,55 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.launcher3.allapps.search;
++
++/**
++ * Immutable representation of an indexed file for AmethystOS file search.
++ *
++ * <p>{@code relativePath} may be a directory path ending with '/' or a full relative path to the
++ * file. Pure Java; safe to share across threads.
++ */
++public final class AmethystFileDocument {
++    public final long id;
++    public final String displayName;
++    public final String relativePath;
++    public final String mimeType;
++    public final long sizeBytes;
++    public final long modifiedSeconds;
++
++    public AmethystFileDocument(long id, String displayName, String relativePath, String mimeType,
++            long sizeBytes, long modifiedSeconds) {
++        this.id = id;
++        this.displayName = displayName;
++        this.relativePath = relativePath;
++        this.mimeType = mimeType;
++        this.sizeBytes = sizeBytes;
++        this.modifiedSeconds = modifiedSeconds;
++    }
++
++    public long getId() {
++        return id;
++    }
++
++    public String getDisplayName() {
++        return displayName;
++    }
++
++    public String getRelativePath() {
++        return relativePath;
++    }
++
++    public String getMimeType() {
++        return mimeType;
++    }
++
++    public long getSizeBytes() {
++        return sizeBytes;
++    }
++
++    public long getModifiedSeconds() {
++        return modifiedSeconds;
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/search/AmethystFileIndex.java b/src/com/android/launcher3/allapps/search/AmethystFileIndex.java
+new file mode 100644
+index 0000000000..458c322289
+--- /dev/null
++++ b/src/com/android/launcher3/allapps/search/AmethystFileIndex.java
+@@ -0,0 +1,425 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.launcher3.allapps.search;
++
++import android.app.SearchManager;
++import android.content.ContentResolver;
++import android.content.ContentUris;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.content.pm.PackageManager;
++import android.database.ContentObserver;
++import android.database.Cursor;
++import android.net.Uri;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.SystemClock;
++import android.provider.MediaStore;
++import android.util.Log;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import com.android.launcher3.R;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++/**
++ * Background-maintained index of local files for AmethystOS launcher search.
++ *
++ * <p>The metadata comes from {@link MediaStore.Files}. The actual token/trigram indexing and
++ * ranking lives in {@link AmethystFileSearchRanker}, which is pure Java and host-testable.
++ */
++public final class AmethystFileIndex {
++    private static final String TAG = "AmethystFileIndex";
++    private static final String PREFS_NAME = "amethyst_file_search";
++    private static final String OPEN_PREFIX = "open_";
++    private static final long REFRESH_INTERVAL_MS = 5 * 60 * 1000L;
++    private static final int MAX_INDEXED_FILES = 50000;
++    private static final int MAX_OPEN_ENTRIES = 300;
++
++    private static volatile AmethystFileIndex sInstance;
++
++    private final Context mContext;
++    private final ContentResolver mResolver;
++    private final SharedPreferences mPrefs;
++    private final ExecutorService mExecutor;
++    private final Object mLock = new Object();
++    private final AmethystFileSearchRanker mRanker = new AmethystFileSearchRanker();
++    private final Map<Long, Integer> mOpenCounts = new HashMap<>();
++
++    private boolean mLoaded;
++    private boolean mDirty = true;
++    private long mLastLoadedAt;
++
++    private AmethystFileIndex(Context context) {
++        mContext = context.getApplicationContext();
++        mResolver = mContext.getContentResolver();
++        mPrefs = mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
++        mExecutor = Executors.newSingleThreadExecutor(runnable -> {
++            final Thread thread = new Thread(runnable, "AmethystFileIndex");
++            thread.setDaemon(true);
++            return thread;
++        });
++        registerObserver();
++    }
++
++    public static AmethystFileIndex getInstance(Context context) {
++        AmethystFileIndex instance = sInstance;
++        if (instance == null) {
++            synchronized (AmethystFileIndex.class) {
++                instance = sInstance;
++                if (instance == null) {
++                    instance = new AmethystFileIndex(context);
++                    sInstance = instance;
++                }
++            }
++        }
++        return instance;
++    }
++
++    /** Warms the index without blocking the caller. Safe to call repeatedly. */
++    public void warmUp() {
++        mExecutor.execute(() -> {
++            try {
++                synchronized (mLock) {
++                    ensureFreshLocked();
++                }
++            } catch (RuntimeException e) {
++                Log.w(TAG, "File index warm-up failed", e);
++            }
++        });
++    }
++
++    @NonNull
++    public List<AmethystFileDocument> search(@Nullable String query, int limit) {
++        if (query == null || query.trim().isEmpty() || limit <= 0) {
++            return Collections.emptyList();
++        }
++        synchronized (mLock) {
++            ensureFreshLocked();
++            final List<AmethystFileSearchRanker.ScoredDocument> scored =
++                    mRanker.search(query, mOpenCounts, limit);
++            if (scored.isEmpty()) {
++                return Collections.emptyList();
++            }
++            final ArrayList<AmethystFileDocument> result = new ArrayList<>(scored.size());
++            for (AmethystFileSearchRanker.ScoredDocument item : scored) {
++                if (item != null && item.document != null) {
++                    result.add(item.document);
++                }
++            }
++            return result;
++        }
++    }
++
++    /**
++     * Runs the file search on the index executor so callers on Launcher's model thread never
++     * block on MediaStore scans or ranker rebuilds.
++     */
++    public void searchAsync(@Nullable String query, int limit,
++            @NonNull java.util.function.Consumer<List<AmethystFileDocument>> callback) {
++        mExecutor.execute(() -> {
++            List<AmethystFileDocument> result;
++            try {
++                result = search(query, limit);
++            } catch (RuntimeException e) {
++                Log.w(TAG, "Async file search failed", e);
++                result = Collections.emptyList();
++            }
++            callback.accept(result);
++        });
++    }
++
++    /** Boosts a file in future rankings and remembers the preference across restarts. */
++    public void recordOpen(long fileId) {
++        final int count;
++        long evictId = -1;
++        synchronized (mLock) {
++            final Integer previous = mOpenCounts.get(fileId);
++            final int previousCount = previous == null ? 0 : previous;
++            count = Math.min(previousCount + 1, 1000);
++            mOpenCounts.put(fileId, count);
++            if (mOpenCounts.size() > MAX_OPEN_ENTRIES) {
++                int smallest = Integer.MAX_VALUE;
++                for (Map.Entry<Long, Integer> entry : mOpenCounts.entrySet()) {
++                    if (entry.getKey() != fileId && entry.getValue() < smallest) {
++                        smallest = entry.getValue();
++                        evictId = entry.getKey();
++                    }
++                }
++                if (evictId != -1) {
++                    mOpenCounts.remove(evictId);
++                }
++            }
++        }
++        final android.content.SharedPreferences.Editor editor =
++                mPrefs.edit().putInt(OPEN_PREFIX + fileId, count);
++        if (evictId != -1) {
++            editor.remove(OPEN_PREFIX + evictId);
++        }
++        editor.apply();
++    }
++
++    public void invalidate() {
++        synchronized (mLock) {
++            mDirty = true;
++        }
++    }
++
++    private void ensureFreshLocked() {
++        final long now = SystemClock.elapsedRealtime();
++        if (mLoaded && !mDirty && (now - mLastLoadedAt) < REFRESH_INTERVAL_MS) {
++            return;
++        }
++        final long start = now;
++        final List<AmethystFileDocument> documents = queryMediaStore();
++        mRanker.setDocuments(documents);
++        mOpenCounts.clear();
++        mOpenCounts.putAll(loadOpenCounts());
++        mLoaded = true;
++        // Retry quickly if MediaStore was empty (for example before the launcher's storage
++        // app-op grant landed on a very early first boot) instead of caching the empty index.
++        mDirty = documents.isEmpty();
++        mLastLoadedAt = now;
++        Log.d(TAG, "Indexed " + documents.size() + " files in "
++                + (SystemClock.elapsedRealtime() - start) + " ms");
++    }
++
++    private List<AmethystFileDocument> queryMediaStore() {
++        final List<AmethystFileDocument> files = queryCollection(
++                MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL));
++        if (!files.isEmpty()) {
++            return files;
++        }
++        // Fallback for devices where broad Files access is still restricted while media
++        // permissions are available.
++        final List<AmethystFileDocument> merged = new ArrayList<>();
++        addAllUnique(merged, queryCollection(MediaStore.Images.Media.EXTERNAL_CONTENT_URI));
++        addAllUnique(merged, queryCollection(MediaStore.Video.Media.EXTERNAL_CONTENT_URI));
++        addAllUnique(merged, queryCollection(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI));
++        addAllUnique(merged, queryCollection(MediaStore.Downloads.EXTERNAL_CONTENT_URI));
++        return merged;
++    }
++
++    private static void addAllUnique(List<AmethystFileDocument> destination,
++            List<AmethystFileDocument> source) {
++        for (AmethystFileDocument doc : source) {
++            boolean exists = false;
++            for (AmethystFileDocument existing : destination) {
++                if (existing.id == doc.id) {
++                    exists = true;
++                    break;
++                }
++            }
++            if (!exists) {
++                destination.add(doc);
++            }
++        }
++    }
++
++    private List<AmethystFileDocument> queryCollection(Uri collection) {
++        final String[] projection = new String[] {
++                MediaStore.MediaColumns._ID,
++                MediaStore.MediaColumns.DISPLAY_NAME,
++                MediaStore.MediaColumns.RELATIVE_PATH,
++                MediaStore.MediaColumns.MIME_TYPE,
++                MediaStore.MediaColumns.SIZE,
++                MediaStore.MediaColumns.DATE_MODIFIED,
++        };
++        final ArrayList<AmethystFileDocument> result = new ArrayList<>();
++        try (Cursor cursor = mResolver.query(
++                collection,
++                projection,
++                null,
++                null,
++                MediaStore.MediaColumns.DATE_MODIFIED + " DESC")) {
++            if (cursor == null) {
++                return result;
++            }
++            final int idIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID);
++            final int nameIndex = cursor.getColumnIndexOrThrow(
++                    MediaStore.MediaColumns.DISPLAY_NAME);
++            final int pathIndex = cursor.getColumnIndexOrThrow(
++                    MediaStore.MediaColumns.RELATIVE_PATH);
++            final int mimeIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE);
++            final int sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE);
++            final int modifiedIndex = cursor.getColumnIndexOrThrow(
++                    MediaStore.MediaColumns.DATE_MODIFIED);
++            while (cursor.moveToNext() && result.size() < MAX_INDEXED_FILES) {
++                final String name = cursor.getString(nameIndex);
++                if (name == null || name.isEmpty()) {
++                    continue;
++                }
++                final String relativePath = cursor.getString(pathIndex);
++                final String mime = cursor.getString(mimeIndex);
++                final String path = relativePath == null ? "" : relativePath;
++                if (pathContainsSegment(path, "Android") && (
++                        pathContainsSegment(path, "sandbox")
++                                || pathContainsSegment(path, "data")
++                                || pathContainsSegment(path, "obb"))) {
++                    continue;
++                }
++                if ("vnd.android.document/directory".equals(mime)) {
++                    continue;
++                }
++                result.add(new AmethystFileDocument(
++                        cursor.getLong(idIndex),
++                        name,
++                        path,
++                        mime == null ? "application/octet-stream" : mime,
++                        cursor.getLong(sizeIndex),
++                        cursor.getLong(modifiedIndex)));
++            }
++        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {
++            Log.w(TAG, "Unable to query " + collection, e);
++        }
++        return result;
++    }
++
++    private static boolean pathContainsSegment(String path, String wanted) {
++        if (path == null || path.isEmpty()) {
++            return false;
++        }
++        int start = 0;
++        final int length = path.length();
++        while (start < length) {
++            int end = path.indexOf('/', start);
++            if (end < 0) {
++                end = length;
++            }
++            if (end - start == wanted.length()
++                    && path.regionMatches(true, start, wanted, 0, wanted.length())) {
++                return true;
++            }
++            start = end + 1;
++        }
++        return false;
++    }
++
++    private Map<Long, Integer> loadOpenCounts() {
++        final HashMap<Long, Integer> counts = new HashMap<>();
++        try {
++            for (Map.Entry<String, ?> entry : mPrefs.getAll().entrySet()) {
++                final String key = entry.getKey();
++                if (!key.startsWith(OPEN_PREFIX) || !(entry.getValue() instanceof Integer)) {
++                    continue;
++                }
++                final long id;
++                try {
++                    id = Long.parseLong(key.substring(OPEN_PREFIX.length()));
++                } catch (NumberFormatException ignored) {
++                    continue;
++                }
++                counts.put(id, (Integer) entry.getValue());
++            }
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Unable to read open counts", e);
++        }
++        return counts;
++    }
++
++    private void registerObserver() {
++        try {
++            mResolver.registerContentObserver(
++                    MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
++                    true,
++                    new ContentObserver(new Handler(Looper.getMainLooper())) {
++                        @Override
++                        public void onChange(boolean selfChange) {
++                            invalidate();
++                        }
++                    });
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Unable to observe MediaStore", e);
++        }
++    }
++
++    /** Builds a Play Store search intent, falling back to the web when Play Store is absent. */
++    public static Intent buildPlayStoreIntent(Context context, String query) {
++        final PackageManager pm = context.getPackageManager();
++        final String trimmed = query == null ? "" : query.trim();
++        final Intent market = new Intent(Intent.ACTION_VIEW,
++                Uri.parse("market://search?q=" + Uri.encode(trimmed)))
++                .setPackage("com.android.vending");
++        if (market.resolveActivity(pm) != null) {
++            return market;
++        }
++        final Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse(
++                "https://play.google.com/store/search?q=" + Uri.encode(trimmed) + "&c=apps"));
++        if (web.resolveActivity(pm) != null) {
++            return web;
++        }
++        return new Intent(Intent.ACTION_WEB_SEARCH)
++                .putExtra(SearchManager.QUERY, trimmed);
++    }
++
++    /** Opens the Files app's picker directly on search results for the query. */
++    @Nullable
++    public static Intent buildFilesSearchIntent(Context context, String query) {
++        final PackageManager pm = context.getPackageManager();
++        final Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
++                .addCategory(Intent.CATEGORY_OPENABLE)
++                .setType("*/*")
++                .putExtra(Intent.EXTRA_CONTENT_QUERY, query == null ? "" : query.trim());
++        if (picker.resolveActivity(pm) != null) {
++            return picker;
++        }
++        final Intent downloads = new Intent("android.intent.action.VIEW_DOWNLOADS");
++        return downloads.resolveActivity(pm) != null ? downloads : null;
++    }
++
++    /** Opens a MediaStore file URI with the app that owns its MIME type. */
++    public static Intent buildFileOpenIntent(AmethystFileDocument document) {
++        final Uri uri = ContentUris.withAppendedId(
++                MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), document.id);
++        final String mime = document.mimeType == null || document.mimeType.isEmpty()
++                ? "application/octet-stream" : document.mimeType;
++        return new Intent(Intent.ACTION_VIEW)
++                .setDataAndType(uri, mime)
++                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
++    }
++
++    public static String buildFileSubtitle(Context context, AmethystFileDocument document) {
++        String folder = document.relativePath == null ? "" : document.relativePath.trim();
++        while (folder.endsWith("/")) {
++            folder = folder.substring(0, folder.length() - 1);
++        }
++        if (folder.isEmpty()) {
++            folder = context.getString(R.string.amethyst_search_internal_storage);
++        }
++        final String size = formatSize(document.sizeBytes);
++        return size.isEmpty() ? folder : folder + " \u00b7 " + size;
++    }
++
++    private static String formatSize(long bytes) {
++        if (bytes <= 0) {
++            return "";
++        }
++        if (bytes < 1024) {
++            return bytes + " B";
++        }
++        final String[] units = new String[] {"KB", "MB", "GB", "TB"};
++        double value = bytes;
++        int unit = -1;
++        do {
++            value /= 1024.0;
++            unit++;
++        } while (value >= 1024.0 && unit < units.length - 1);
++        if (value >= 100.0) {
++            return String.format(Locale.getDefault(), "%.0f %s", value, units[unit]);
++        }
++        return String.format(Locale.getDefault(), "%.1f %s", value, units[unit]);
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/search/AmethystFileSearchRanker.java b/src/com/android/launcher3/allapps/search/AmethystFileSearchRanker.java
+new file mode 100644
+index 0000000000..661bd1f1b2
+--- /dev/null
++++ b/src/com/android/launcher3/allapps/search/AmethystFileSearchRanker.java
+@@ -0,0 +1,765 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.launcher3.allapps.search;
++
++import java.text.Normalizer;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.Comparator;
++import java.util.HashMap;
++import java.util.LinkedHashMap;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.NavigableMap;
++import java.util.Set;
++import java.util.TreeMap;
++
++/**
++ * In-memory file search index and ranker for AmethystOS Launcher3.
++ *
++ * <p>Uses NFKD normalization with diacritic stripping, separator/camelCase/digit tokenization, a
++ * {@link TreeMap} token inverted index with exact and search-as-you-type prefix matching, IDF
++ * weighting, trigram-narrowed bounded Levenshtein fuzzy fallback, filename phrase/order bonuses and
++ * open-count/recency boosts. Hidden files/segments and Android/data, Android/obb are excluded.
++ *
++ * <p>Pure Java, safe to call from a background thread. Index snapshots are immutable and swapped
++ * atomically, so searches are concurrent with each other and with {@link #setDocuments}.
++ */
++public class AmethystFileSearchRanker {
++    private static final int MAX_DOCUMENTS = 100_000;
++    private static final int MAX_NAME_CHARS = 512;
++    private static final int MAX_PATH_CHARS = 4096;
++    private static final int MAX_TOKENS_PER_FIELD = 64;
++    private static final int MAX_TOKEN_LENGTH = 64;
++
++    private static final int MAX_QUERY_CHARS = 512;
++    private static final int MAX_QUERY_TOKENS = 16;
++    private static final int MAX_PREFIX_VOCAB = 128;
++    private static final int MAX_FUZZY_OVERLAP_CANDIDATES = 3_000;
++    private static final int MAX_FUZZY_LEVENSHTEIN_CHECKS = 256;
++    private static final int MAX_FUZZY_VOCAB = 32;
++    private static final int MAX_TRIGRAM_LIST_SCAN = 4_000;
++    private static final int MAX_CANDIDATE_DOCS = 30_000;
++
++    private static final double PATH_FIELD_WEIGHT = 0.45;
++
++    private volatile IndexSnapshot snapshot = IndexSnapshot.EMPTY;
++
++    /** A document paired with its relevance score. */
++    public static class ScoredDocument {
++        public final AmethystFileDocument document;
++        public final double score;
++
++        public ScoredDocument(AmethystFileDocument document, double score) {
++            this.document = document;
++            this.score = score;
++        }
++    }
++
++    /** Builds a fresh index snapshot from {@code docs}; null or invalid entries are ignored. */
++    public synchronized void setDocuments(List<AmethystFileDocument> docs) {
++        snapshot = docs == null ? IndexSnapshot.EMPTY : buildIndex(docs);
++    }
++
++    /** Number of indexed (valid, non-hidden, deduplicated) documents. */
++    public int size() {
++        return snapshot.docs.length;
++    }
++
++    /**
++     * Returns ranked matches for {@code query}, at most {@code limit} items. Empty or whitespace-only
++     * queries (and queries with no usable tokens) return an empty list.
++     */
++    public List<ScoredDocument> search(String query, Map<Long, Integer> openCounts, int limit) {
++        IndexSnapshot idx = snapshot;
++        if (limit <= 0 || query == null || query.trim().isEmpty() || idx.docs.length == 0) {
++            return Collections.emptyList();
++        }
++        String qSlice = query.length() > MAX_QUERY_CHARS
++                ? query.substring(0, MAX_QUERY_CHARS) : query;
++        List<String> queryTokens = tokenize(qSlice, MAX_QUERY_TOKENS, MAX_NAME_CHARS);
++        if (queryTokens.isEmpty()) {
++            return Collections.emptyList();
++        }
++        final int qCount = queryTokens.size();
++        final int docCount = idx.docs.length;
++
++        String queryPhrase = phraseNormalize(qSlice);
++        String queryCompact = compactAlnum(queryPhrase);
++
++        // Per query token: matched vocabulary token -> match quality factor (insertion ordered).
++        List<Map<String, Double>> weightedExpansions = new ArrayList<>(qCount);
++        for (int j = 0; j < qCount; j++) {
++            Map<String, Double> exp = expandToken(idx, queryTokens.get(j));
++            if (exp.isEmpty()) {
++                // Every query token must be coverable either strongly or via fuzzy fallback.
++                return Collections.emptyList();
++            }
++            Map<String, Double> weighted = new HashMap<>();
++            for (Map.Entry<String, Double> e : exp.entrySet()) {
++                weighted.put(e.getKey(), e.getValue() * idfFor(idx, e.getKey()));
++            }
++            weightedExpansions.add(weighted);
++        }
++
++        // Gather candidate docs (exact postings first, capped for huge inputs).
++        boolean[] seen = new boolean[docCount];
++        int[] candidates = new int[Math.min(docCount, MAX_CANDIDATE_DOCS)];
++        int candidateCount = 0;
++        for (int j = 0; j < qCount && candidateCount < candidates.length; j++) {
++            int[] exactPostings = idx.invertedIndex.get(queryTokens.get(j));
++            if (exactPostings != null) {
++                candidateCount = collectPostings(exactPostings, seen, candidates, candidateCount);
++            }
++        }
++        for (int j = 0; j < qCount && candidateCount < candidates.length; j++) {
++            for (String vocab : weightedExpansions.get(j).keySet()) {
++                if (candidateCount >= candidates.length) {
++                    break;
++                }
++                int[] postings = idx.invertedIndex.get(vocab);
++                if (postings != null) {
++                    candidateCount = collectPostings(
++                            postings, seen, candidates, candidateCount);
++                }
++            }
++        }
++        if (candidateCount == 0) {
++            return Collections.emptyList();
++        }
++
++        double[] scores = new double[docCount];
++        double[] bestContrib = new double[qCount];
++        int[] bestNamePos = new int[qCount];
++        List<Integer> matches = new ArrayList<>();
++        long nowSeconds = System.currentTimeMillis() / 1000L;
++
++        for (int c = 0; c < candidateCount; c++) {
++            int d = candidates[c];
++            Arrays.fill(bestContrib, 0.0);
++            Arrays.fill(bestNamePos, -1);
++
++            String[] nameToks = idx.nameTokens[d];
++            for (int p = 0; p < nameToks.length; p++) {
++                String tok = nameToks[p];
++                for (int j = 0; j < qCount; j++) {
++                    Double weighted = weightedExpansions.get(j).get(tok);
++                    if (weighted != null && weighted > bestContrib[j]) {
++                        bestContrib[j] = weighted;
++                        bestNamePos[j] = p;
++                    }
++                }
++            }
++
++            String[] pathToks = idx.pathTokens[d];
++            for (int p = 0; p < pathToks.length; p++) {
++                String tok = pathToks[p];
++                for (int j = 0; j < qCount; j++) {
++                    Double weighted = weightedExpansions.get(j).get(tok);
++                    if (weighted != null) {
++                        double contrib = weighted * PATH_FIELD_WEIGHT;
++                        if (contrib > bestContrib[j]) {
++                            bestContrib[j] = contrib;
++                            bestNamePos[j] = -1;
++                        }
++                    }
++                }
++            }
++
++            double textScore = 0.0;
++            for (int j = 0; j < qCount; j++) {
++                if (bestContrib[j] <= 0.0) {
++                    textScore = -1.0;
++                    break;
++                }
++                textScore += bestContrib[j];
++            }
++            if (textScore < 0.0) {
++                continue; // Missing at least one query token.
++            }
++
++            // Mild shorter-name preference on text relevance.
++            String stem = idx.stemNorms[d];
++            textScore /= (1.0 + 0.012 * stem.length());
++            double score = textScore;
++
++            // Filename phrase / substring bonus (separator-insensitive compact check too).
++            String nameNorm = idx.nameNorms[d];
++            boolean exactStem = !queryCompact.isEmpty()
++                    && idx.stemCompacts[d].equals(queryCompact);
++            boolean phraseHit = (!queryPhrase.isEmpty() && nameNorm.contains(queryPhrase))
++                    || (queryCompact.length() >= 2
++                            && idx.nameCompacts[d].contains(queryCompact));
++            if (exactStem) {
++                score += 8.0;
++            } else if (phraseHit) {
++                score += 3.0;
++            }
++
++            // Token-order bonus when query tokens appear in filename in order.
++            if (qCount >= 2) {
++                boolean allInName = true;
++                boolean ordered = true;
++                boolean adjacent = true;
++                for (int j = 0; j < qCount; j++) {
++                    if (bestNamePos[j] < 0) {
++                        allInName = false;
++                        break;
++                    }
++                    if (j > 0) {
++                        if (bestNamePos[j] <= bestNamePos[j - 1]) {
++                            ordered = false;
++                        }
++                        if (bestNamePos[j] != bestNamePos[j - 1] + 1) {
++                            adjacent = false;
++                        }
++                    }
++                }
++                if (allInName && adjacent) {
++                    score += 3.0;
++                } else if (allInName && ordered) {
++                    score += 1.5;
++                }
++            }
++
++            // Frequency (log1p open counts) and mild recency boosts.
++            int opens = 0;
++            if (openCounts != null) {
++                Integer oc = openCounts.get(idx.docs[d].id);
++                if (oc != null && oc > 0) {
++                    opens = Math.min(oc, 100_000);
++                }
++            }
++            double freqFactor = 1.0 + 0.25 * Math.log1p(opens);
++            double ageDays = Math.max(0.0,
++                    ((double) nowSeconds - (double) idx.docs[d].modifiedSeconds) / 86400.0);
++            double recencyFactor = 1.0 + 0.10 * Math.exp(-ageDays / 45.0);
++
++            scores[d] = score * freqFactor * recencyFactor;
++            matches.add(d);
++        }
++
++        matches.sort(new Comparator<Integer>() {
++            @Override
++            public int compare(Integer a, Integer b) {
++                int cmp = Double.compare(scores[b], scores[a]);
++                if (cmp != 0) {
++                    return cmp;
++                }
++                AmethystFileDocument da = idx.docs[a];
++                AmethystFileDocument db = idx.docs[b];
++                cmp = Long.compare(db.modifiedSeconds, da.modifiedSeconds);
++                if (cmp != 0) {
++                    return cmp;
++                }
++                cmp = idx.nameLower[a].compareTo(idx.nameLower[b]);
++                if (cmp != 0) {
++                    return cmp;
++                }
++                return Long.compare(da.id, db.id);
++            }
++        });
++
++        int resultSize = Math.min(limit, matches.size());
++        List<ScoredDocument> results = new ArrayList<>(resultSize);
++        for (int i = 0; i < resultSize; i++) {
++            int d = matches.get(i);
++            results.add(new ScoredDocument(idx.docs[d], scores[d]));
++        }
++        return results;
++    }
++
++    // ---------------------------------------------------------------------------------------------
++    // Index construction
++    // ---------------------------------------------------------------------------------------------
++
++    private static IndexSnapshot buildIndex(List<AmethystFileDocument> input) {
++        // Filter invalid/excluded docs and deduplicate by id (first valid occurrence wins).
++        Map<Long, AmethystFileDocument> byId = new LinkedHashMap<>();
++        for (AmethystFileDocument doc : input) {
++            if (byId.size() >= MAX_DOCUMENTS) {
++                break;
++            }
++            if (doc == null || doc.displayName == null || doc.displayName.trim().isEmpty()) {
++                continue;
++            }
++            String nameSlice = slice(doc.displayName, MAX_NAME_CHARS);
++            String pathSlice = doc.relativePath == null
++                    ? "" : slice(doc.relativePath, MAX_PATH_CHARS);
++            if (isExcludedNameOrPath(nameSlice) || isExcludedNameOrPath(pathSlice)) {
++                continue;
++            }
++            if (!byId.containsKey(doc.id)) {
++                byId.put(doc.id, doc);
++            }
++        }
++        int n = byId.size();
++        if (n == 0) {
++            return IndexSnapshot.EMPTY;
++        }
++
++        AmethystFileDocument[] docs = new AmethystFileDocument[n];
++        String[] nameNorms = new String[n];
++        String[] stemNorms = new String[n];
++        String[] nameCompacts = new String[n];
++        String[] stemCompacts = new String[n];
++        String[] nameLower = new String[n];
++        String[][] nameTokens = new String[n][];
++        String[][] pathTokens = new String[n][];
++
++        TreeMap<String, IntList> postingsBuilder = new TreeMap<>();
++        Set<String> docVocab = new LinkedHashSet<>();
++        int i = 0;
++        for (AmethystFileDocument doc : byId.values()) {
++            docs[i] = doc;
++            String nameSlice = slice(doc.displayName, MAX_NAME_CHARS);
++            String pathSlice = doc.relativePath == null
++                    ? "" : slice(doc.relativePath, MAX_PATH_CHARS);
++
++            nameNorms[i] = normalizeLower(nameSlice);
++            String leaf = nameSlice.replace('\\', '/');
++            int slash = leaf.lastIndexOf('/');
++            if (slash >= 0) {
++                leaf = leaf.substring(slash + 1);
++            }
++            int dot = leaf.lastIndexOf('.');
++            String stemRaw = dot > 0 ? leaf.substring(0, dot) : leaf;
++            stemNorms[i] = normalizeLower(stemRaw);
++            nameCompacts[i] = compactAlnum(nameNorms[i]);
++            stemCompacts[i] = compactAlnum(stemNorms[i]);
++            nameLower[i] = doc.displayName.toLowerCase(Locale.ROOT);
++
++            List<String> nameList = tokenize(nameSlice, MAX_TOKENS_PER_FIELD, MAX_NAME_CHARS);
++            List<String> pathList = tokenize(pathSlice, MAX_TOKENS_PER_FIELD, MAX_PATH_CHARS);
++            nameTokens[i] = nameList.toArray(new String[0]);
++            pathTokens[i] = pathList.toArray(new String[0]);
++
++            docVocab.clear();
++            docVocab.addAll(nameList);
++            docVocab.addAll(pathList);
++            for (String token : docVocab) {
++                postingsBuilder.computeIfAbsent(token, k -> new IntList()).add(i);
++            }
++            i++;
++        }
++
++        TreeMap<String, int[]> invertedIndex = new TreeMap<>();
++        for (Map.Entry<String, IntList> e : postingsBuilder.entrySet()) {
++            invertedIndex.put(e.getKey(), e.getValue().toArray());
++        }
++
++        // Trigram -> vocabulary tokens index to narrow fuzzy candidates.
++        Map<String, List<String>> trigramIndex = new HashMap<>();
++        for (String vocab : invertedIndex.keySet()) {
++            for (String tri : trigrams(vocab)) {
++                List<String> list = trigramIndex.computeIfAbsent(tri, k -> new ArrayList<>());
++                if (list.size() < MAX_DOCUMENTS) {
++                    list.add(vocab);
++                }
++            }
++        }
++
++        return new IndexSnapshot(docs, nameNorms, stemNorms, nameCompacts, stemCompacts, nameLower,
++                nameTokens, pathTokens, invertedIndex, trigramIndex);
++    }
++
++    // ---------------------------------------------------------------------------------------------
++    // Query expansion (exact + prefix, then trigram + bounded Levenshtein fuzzy fallback)
++    // ---------------------------------------------------------------------------------------------
++
++    private static Map<String, Double> expandToken(IndexSnapshot idx, String qt) {
++        Map<String, Double> out = new LinkedHashMap<>();
++        if (idx.invertedIndex.containsKey(qt)) {
++            out.put(qt, 1.0);
++        }
++        // Prefix search over TreeMap keys for search-as-you-type.
++        NavigableMap<String, int[]> tail = idx.invertedIndex.tailMap(qt, true);
++        for (Map.Entry<String, int[]> e : tail.entrySet()) {
++            if (out.size() >= MAX_PREFIX_VOCAB) {
++                break;
++            }
++            String key = e.getKey();
++            if (!key.startsWith(qt)) {
++                break;
++            }
++            if (!out.containsKey(key)) {
++                out.put(key, 0.85);
++            }
++        }
++        if (!out.isEmpty()) {
++            return out;
++        }
++
++        // Fuzzy fallback: only for tokens >= 3 chars, max edit distance 1 (3-4 chars) or 2 (>=5).
++        int len = qt.length();
++        if (len < 3) {
++            return out;
++        }
++        final int maxDist = len <= 4 ? 1 : 2;
++        List<String> qTris = trigrams(qt);
++        int minShared = Math.max(1, (int) Math.ceil(qTris.size() * 0.25));
++
++        Map<String, Integer> overlap = new HashMap<>();
++        for (String tri : qTris) {
++            List<String> vocabList = idx.trigramIndex.get(tri);
++            if (vocabList == null) {
++                continue;
++            }
++            int scanLimit = Math.min(vocabList.size(), MAX_TRIGRAM_LIST_SCAN);
++            for (int k = 0; k < scanLimit; k++) {
++                String v = vocabList.get(k);
++                Integer cur = overlap.get(v);
++                if (cur != null) {
++                    overlap.put(v, cur + 1);
++                } else if (overlap.size() < MAX_FUZZY_OVERLAP_CANDIDATES) {
++                    overlap.put(v, 1);
++                }
++            }
++        }
++
++        List<Map.Entry<String, Integer>> candidates = new ArrayList<>();
++        for (Map.Entry<String, Integer> e : overlap.entrySet()) {
++            if (e.getValue() >= minShared) {
++                candidates.add(e);
++            }
++        }
++        candidates.sort(new Comparator<Map.Entry<String, Integer>>() {
++            @Override
++            public int compare(Map.Entry<String, Integer> a, Map.Entry<String, Integer> b) {
++                int c = Integer.compare(b.getValue(), a.getValue()); // overlap desc
++                if (c != 0) {
++                    return c;
++                }
++                c = Integer.compare(a.getKey().length(), b.getKey().length());
++                if (c != 0) {
++                    return c;
++                }
++                return a.getKey().compareTo(b.getKey());
++            }
++        });
++
++        Map<String, Double> fuzzyBest = new HashMap<>();
++        int checks = Math.min(candidates.size(), MAX_FUZZY_LEVENSHTEIN_CHECKS);
++        for (int i = 0; i < checks; i++) {
++            String v = candidates.get(i).getKey();
++            int dist = boundedLevenshtein(qt, v, maxDist);
++            if (dist >= 0) {
++                double factor = 0.85 * (1.0 - (double) dist / (len + 1));
++                fuzzyBest.put(v, factor);
++            }
++        }
++        List<Map.Entry<String, Double>> rankedFuzzy = new ArrayList<>(fuzzyBest.entrySet());
++        rankedFuzzy.sort(new Comparator<Map.Entry<String, Double>>() {
++            @Override
++            public int compare(Map.Entry<String, Double> a, Map.Entry<String, Double> b) {
++                int c = Double.compare(b.getValue(), a.getValue());
++                if (c != 0) {
++                    return c;
++                }
++                c = Integer.compare(a.getKey().length(), b.getKey().length());
++                if (c != 0) {
++                    return c;
++                }
++                return a.getKey().compareTo(b.getKey());
++            }
++        });
++        int keep = Math.min(rankedFuzzy.size(), MAX_FUZZY_VOCAB);
++        for (int i = 0; i < keep; i++) {
++            out.put(rankedFuzzy.get(i).getKey(), rankedFuzzy.get(i).getValue());
++        }
++        return out;
++    }
++
++    // ---------------------------------------------------------------------------------------------
++    // Normalization & tokenization helpers
++    // ---------------------------------------------------------------------------------------------
++
++    /** True if a path/name contains a dot-prefixed segment or Android/data or Android/obb. */
++    private static boolean isExcludedNameOrPath(String raw) {
++        if (raw == null || raw.isEmpty()) {
++            return false;
++        }
++        String norm = normalizeLower(raw.replace('\\', '/'));
++        String[] segments = norm.split("/", -1);
++        String prev = null;
++        for (String seg : segments) {
++            if (seg.isEmpty()) {
++                continue;
++            }
++            if (seg.charAt(0) == '.') {
++                return true;
++            }
++            if ("android".equals(prev) && ("data".equals(seg) || "obb".equals(seg))) {
++                return true;
++            }
++            prev = seg;
++        }
++        return false;
++    }
++
++    /** NFKD normalize, strip combining marks, lowercase with Locale.ROOT (keeps separators). */
++    private static String normalizeLower(String s) {
++        if (s == null || s.isEmpty()) {
++            return "";
++        }
++        String decomposed = Normalizer.normalize(s, Normalizer.Form.NFKD);
++        StringBuilder sb = new StringBuilder(decomposed.length());
++        for (int offset = 0; offset < decomposed.length(); ) {
++            int cp = decomposed.codePointAt(offset);
++            offset += Character.charCount(cp);
++            int type = Character.getType(cp);
++            if (type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
++                    || type == Character.ENCLOSING_MARK) {
++                continue;
++            }
++            sb.appendCodePoint(mapSpecialLatin(cp));
++        }
++        return sb.toString().toLowerCase(Locale.ROOT);
++    }
++
++    /** Collapses runs of non-alphanumerics into single spaces for phrase checks. */
++    private static String phraseNormalize(String s) {
++        String norm = normalizeLower(s);
++        StringBuilder sb = new StringBuilder(norm.length());
++        boolean pendingSpace = false;
++        for (int i = 0; i < norm.length(); i++) {
++            char c = norm.charAt(i);
++            if (Character.isLetterOrDigit(c)) {
++                if (pendingSpace && sb.length() > 0) {
++                    sb.append(' ');
++                }
++                sb.append(c);
++                pendingSpace = false;
++            } else {
++                pendingSpace = true;
++            }
++        }
++        return sb.toString();
++    }
++
++    private static String compactAlnum(String s) {
++        StringBuilder sb = new StringBuilder(s.length());
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            if (Character.isLetterOrDigit(c)) {
++                sb.append(c);
++            }
++        }
++        return sb.toString();
++    }
++
++    /**
++     * Tokenizes on non-alphanumeric separators, camelCase boundaries (including acronyms) and
++     * letter/digit boundaries. Preserves original order without duplicates.
++     */
++    private static List<String> tokenize(String raw, int maxTokens, int maxChars) {
++        Set<String> out = new LinkedHashSet<>();
++        if (raw == null || raw.isEmpty()) {
++            return new ArrayList<>(out);
++        }
++        String slice = slice(raw, maxChars);
++        // Strip marks but keep case so camelCase boundaries remain visible.
++        String decomposed = Normalizer.normalize(slice, Normalizer.Form.NFKD);
++        StringBuilder clean = new StringBuilder(decomposed.length());
++        for (int offset = 0; offset < decomposed.length(); ) {
++            int cp = decomposed.codePointAt(offset);
++            offset += Character.charCount(cp);
++            int type = Character.getType(cp);
++            if (type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
++                    || type == Character.ENCLOSING_MARK) {
++                continue;
++            }
++            clean.appendCodePoint(mapSpecialLatin(cp));
++        }
++
++        StringBuilder cur = new StringBuilder();
++        int n = clean.length();
++        for (int i = 0; i <= n; i++) {
++            char c = i < n ? clean.charAt(i) : ' ';
++            boolean alnum = i < n && Character.isLetterOrDigit(c);
++            if (alnum) {
++                if (cur.length() > 0) {
++                    char prev = cur.charAt(cur.length() - 1);
++                    boolean caseSplit = Character.isLowerCase(prev) && Character.isUpperCase(c);
++                    boolean digitSplit = Character.isDigit(prev) != Character.isDigit(c);
++                    boolean acronymSplit = Character.isUpperCase(prev) && Character.isUpperCase(c)
++                            && i + 1 < n && Character.isLowerCase(clean.charAt(i + 1));
++                    if (caseSplit || digitSplit || acronymSplit) {
++                        addToken(out, cur, maxTokens);
++                        if (out.size() >= maxTokens) {
++                            return new ArrayList<>(out);
++                        }
++                    }
++                }
++                if (cur.length() < MAX_TOKEN_LENGTH) {
++                    cur.append(c);
++                }
++            } else {
++                if (cur.length() > 0) {
++                    addToken(out, cur, maxTokens);
++                    if (out.size() >= maxTokens) {
++                        return new ArrayList<>(out);
++                    }
++                }
++            }
++        }
++        return new ArrayList<>(out);
++    }
++
++    private static void addToken(Set<String> out, StringBuilder cur, int maxTokens) {
++        if (cur.length() > 0 && out.size() < maxTokens) {
++            out.add(cur.toString().toLowerCase(Locale.ROOT));
++        }
++        cur.setLength(0);
++    }
++
++    /** A few Latin letters that NFKD does not decompose. */
++    private static int mapSpecialLatin(int cp) {
++        switch (cp) {
++            case 0x0111: // đ
++            case 0x0110: // Đ
++                return 'd';
++            case 0x0142: // ł
++            case 0x0141: // Ł
++                return 'l';
++            case 0x00F8: // ø
++            case 0x00D8: // Ø
++                return 'o';
++            default:
++                return cp;
++        }
++    }
++
++    // ---------------------------------------------------------------------------------------------
++    // Scoring, edit distance & misc utilities
++    // ---------------------------------------------------------------------------------------------
++
++    private static double idfFor(IndexSnapshot idx, String token) {
++        int[] postings = idx.invertedIndex.get(token);
++        int df = postings == null ? 0 : postings.length;
++        int n = idx.docs.length;
++        return Math.log1p((n - df + 0.5) / (df + 0.5)) + 0.25;
++    }
++
++    private static List<String> trigrams(String token) {
++        String padded = "\u0001" + token + "\u0002";
++        Set<String> out = new LinkedHashSet<>();
++        for (int i = 0; i + 3 <= padded.length(); i++) {
++            out.add(padded.substring(i, i + 3));
++        }
++        return new ArrayList<>(out);
++    }
++
++    /** Bounded Levenshtein distance; returns -1 if distance exceeds maxDist. */
++    private static int boundedLevenshtein(String a, String b, int maxDist) {
++        int la = a.length();
++        int lb = b.length();
++        if (Math.abs(la - lb) > maxDist) {
++            return -1;
++        }
++        if (la == 0 || lb == 0) {
++            int d = Math.max(la, lb);
++            return d <= maxDist ? d : -1;
++        }
++        int[] prev = new int[lb + 1];
++        int[] cur = new int[lb + 1];
++        for (int j = 0; j <= lb; j++) {
++            prev[j] = j;
++        }
++        for (int i = 1; i <= la; i++) {
++            cur[0] = i;
++            int minRow = cur[0];
++            char ca = a.charAt(i - 1);
++            for (int j = 1; j <= lb; j++) {
++                int cost = ca == b.charAt(j - 1) ? 0 : 1;
++                int v = Math.min(Math.min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + cost);
++                cur[j] = v;
++                if (v < minRow) {
++                    minRow = v;
++                }
++            }
++            if (minRow > maxDist) {
++                return -1;
++            }
++            int[] tmp = prev;
++            prev = cur;
++            cur = tmp;
++        }
++        return prev[lb] <= maxDist ? prev[lb] : -1;
++    }
++
++    private static int collectPostings(int[] postings, boolean[] seen, int[] candidates,
++            int candidateCount) {
++        int cap = candidates.length;
++        for (int d : postings) {
++            if (candidateCount >= cap) {
++                break;
++            }
++            if (!seen[d]) {
++                seen[d] = true;
++                candidates[candidateCount++] = d;
++            }
++        }
++        return candidateCount;
++    }
++
++    private static String slice(String s, int maxChars) {
++        return s.length() > maxChars ? s.substring(0, maxChars) : s;
++    }
++
++    private static final class IntList {
++        private int[] data = new int[16];
++        private int size;
++
++        void add(int v) {
++            if (size == data.length) {
++                data = Arrays.copyOf(data, size * 2);
++            }
++            data[size++] = v;
++        }
++
++        int[] toArray() {
++            return Arrays.copyOf(data, size);
++        }
++    }
++
++    private static final class IndexSnapshot {
++        static final IndexSnapshot EMPTY = new IndexSnapshot(new AmethystFileDocument[0],
++                new String[0], new String[0], new String[0], new String[0], new String[0],
++                new String[0][], new String[0][], new TreeMap<String, int[]>(),
++                new HashMap<String, List<String>>());
++
++        final AmethystFileDocument[] docs;
++        final String[] nameNorms;
++        final String[] stemNorms;
++        final String[] nameCompacts;
++        final String[] stemCompacts;
++        final String[] nameLower;
++        final String[][] nameTokens;
++        final String[][] pathTokens;
++        final TreeMap<String, int[]> invertedIndex;
++        final Map<String, List<String>> trigramIndex;
++
++        IndexSnapshot(AmethystFileDocument[] docs, String[] nameNorms, String[] stemNorms,
++                String[] nameCompacts, String[] stemCompacts, String[] nameLower,
++                String[][] nameTokens, String[][] pathTokens,
++                TreeMap<String, int[]> invertedIndex, Map<String, List<String>> trigramIndex) {
++            this.docs = docs;
++            this.nameNorms = nameNorms;
++            this.stemNorms = stemNorms;
++            this.nameCompacts = nameCompacts;
++            this.stemCompacts = stemCompacts;
++            this.nameLower = nameLower;
++            this.nameTokens = nameTokens;
++            this.pathTokens = pathTokens;
++            this.invertedIndex = invertedIndex;
++            this.trigramIndex = trigramIndex;
++        }
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/search/AmethystSearchAdapterProvider.java b/src/com/android/launcher3/allapps/search/AmethystSearchAdapterProvider.java
+new file mode 100644
+index 0000000000..ede3e27304
+--- /dev/null
++++ b/src/com/android/launcher3/allapps/search/AmethystSearchAdapterProvider.java
+@@ -0,0 +1,149 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.launcher3.allapps.search;
++
++import android.content.Context;
++import android.content.Intent;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.ImageView;
++import android.widget.TextView;
++
++import com.android.launcher3.BubbleTextView;
++import com.android.launcher3.R;
++import com.android.launcher3.allapps.AllAppsGridAdapter;
++import com.android.launcher3.model.data.ItemInfo;
++import com.android.launcher3.views.ActivityContext;
++
++/** Renders AmethystOS file results and Play Store / Files fallback actions. */
++public class AmethystSearchAdapterProvider extends SearchAdapterProvider<ActivityContext> {
++    private View mHighlightedView;
++
++    public AmethystSearchAdapterProvider(ActivityContext launcher) {
++        super(launcher);
++    }
++
++    @Override
++    public boolean isViewSupported(int viewType) {
++        return viewType == AmethystSearchItem.VIEW_TYPE_SEARCH_HEADER
++                || viewType == AmethystSearchItem.VIEW_TYPE_FILE_RESULT
++                || viewType == AmethystSearchItem.VIEW_TYPE_SEARCH_ACTION;
++    }
++
++    @Override
++    public AllAppsGridAdapter.ViewHolder onCreateViewHolder(LayoutInflater layoutInflater,
++            ViewGroup parent, int viewType) {
++        final View view;
++        if (viewType == AmethystSearchItem.VIEW_TYPE_SEARCH_HEADER) {
++            view = layoutInflater.inflate(R.layout.amethyst_search_header, parent, false);
++        } else {
++            view = layoutInflater.inflate(R.layout.amethyst_search_row, parent, false);
++        }
++        return new AllAppsGridAdapter.ViewHolder(view);
++    }
++
++    @Override
++    public void onBindView(AllAppsGridAdapter.ViewHolder holder, int position) {
++        final View view = holder.itemView;
++        final Object tag = view.getTag();
++        if (!(tag instanceof AmethystSearchItem)) {
++            return;
++        }
++        final AmethystSearchItem item = (AmethystSearchItem) tag;
++        if (item.viewType == AmethystSearchItem.VIEW_TYPE_SEARCH_HEADER) {
++            ((TextView) view).setText(item.title);
++            return;
++        }
++        if (mHighlightedView == null) {
++            mHighlightedView = view;
++        }
++
++        final Context context = view.getContext();
++        final ImageView icon = view.findViewById(R.id.amethyst_search_icon);
++        final TextView title = view.findViewById(R.id.amethyst_search_title);
++        final TextView subtitle = view.findViewById(R.id.amethyst_search_subtitle);
++        if (item.file != null) {
++            icon.setImageResource(R.drawable.ic_amethyst_file);
++            title.setText(item.title);
++            subtitle.setText(item.subtitle);
++            subtitle.setVisibility(View.VISIBLE);
++        } else if (item.action == AmethystSearchItem.Action.PLAY_STORE) {
++            icon.setImageResource(R.drawable.ic_amethyst_play_store);
++            title.setText(context.getString(R.string.amethyst_search_play_store_action,
++                    item.query));
++            subtitle.setText(R.string.amethyst_search_play_store_subtitle);
++            subtitle.setVisibility(View.VISIBLE);
++        } else if (item.action == AmethystSearchItem.Action.SEARCH_FILES) {
++            icon.setImageResource(R.drawable.ic_amethyst_folder);
++            title.setText(context.getString(R.string.amethyst_search_files_action, item.query));
++            subtitle.setText(R.string.amethyst_search_files_subtitle);
++            subtitle.setVisibility(View.VISIBLE);
++        } else {
++            return;
++        }
++        view.setOnClickListener(v -> launchItem(v, item));
++    }
++
++    private void launchItem(View view, AmethystSearchItem item) {
++        final Context context = view.getContext();
++        final Intent intent;
++        if (item.file != null) {
++            AmethystFileIndex.getInstance(context).recordOpen(item.file.id);
++            intent = AmethystFileIndex.buildFileOpenIntent(item.file);
++        } else if (item.action == AmethystSearchItem.Action.PLAY_STORE) {
++            intent = AmethystFileIndex.buildPlayStoreIntent(context, item.query);
++        } else if (item.action == AmethystSearchItem.Action.SEARCH_FILES) {
++            intent = AmethystFileIndex.buildFilesSearchIntent(context, item.query);
++        } else {
++            return;
++        }
++        if (intent != null) {
++            mLauncher.startActivitySafely(view, intent, null);
++        }
++    }
++
++    @Override
++    public boolean launchHighlightedItem() {
++        final View view = mHighlightedView;
++        if (view == null) {
++            return false;
++        }
++        final Object tag = view.getTag();
++        if (tag instanceof AmethystSearchItem) {
++            final AmethystSearchItem item = (AmethystSearchItem) tag;
++            if (item.viewType != AmethystSearchItem.VIEW_TYPE_SEARCH_HEADER) {
++                launchItem(view, item);
++                return true;
++            }
++        }
++        if (view instanceof BubbleTextView && tag instanceof ItemInfo) {
++            final ItemInfo itemInfo = (ItemInfo) tag;
++            return mLauncher.startActivitySafely(view, itemInfo.getIntent(), itemInfo) != null;
++        }
++        return false;
++    }
++
++    @Override
++    public View getHighlightedItem() {
++        return mHighlightedView;
++    }
++
++    @Override
++    public void clearHighlightedItem() {
++        mHighlightedView = null;
++    }
++
++    @Override
++    public int[] getSupportedItemsPerRowArray() {
++        return new int[] {1};
++    }
++
++    @Override
++    public int getItemsPerRow(int viewType, int appsPerRow) {
++        return isViewSupported(viewType) ? 1 : appsPerRow;
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/search/AmethystSearchAlgorithm.java b/src/com/android/launcher3/allapps/search/AmethystSearchAlgorithm.java
+new file mode 100644
+index 0000000000..98df211cf1
+--- /dev/null
++++ b/src/com/android/launcher3/allapps/search/AmethystSearchAlgorithm.java
+@@ -0,0 +1,116 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.launcher3.allapps.search;
++
++import static com.android.launcher3.allapps.BaseAllAppsAdapter.VIEW_TYPE_EMPTY_SEARCH;
++
++import android.content.Context;
++import android.os.Handler;
++
++import androidx.annotation.AnyThread;
++
++import com.android.launcher3.LauncherAppState;
++import com.android.launcher3.R;
++import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
++import com.android.launcher3.model.data.AppInfo;
++import com.android.launcher3.search.SearchAlgorithm;
++import com.android.launcher3.search.SearchCallback;
++import com.android.launcher3.util.LooperExecutor;
++
++import java.util.ArrayList;
++import java.util.concurrent.atomic.AtomicInteger;
++
++/**
++ * AmethystOS app-drawer search.
++ *
++ * <p>Installed apps are matched first. When no installed app matches, the query is also looked up
++ * in the indexed local files (off the model thread) and Play Store / Files actions are offered.
++ */
++public class AmethystSearchAlgorithm implements SearchAlgorithm<AdapterItem> {
++    private static final int MAX_FILE_RESULTS = 4;
++    private static final int MIN_FALLBACK_QUERY_LENGTH = 2;
++
++    private final LauncherAppState mAppState;
++    private final Handler mResultHandler;
++    private final boolean mAddNoResultsMessage;
++    private final AtomicInteger mGeneration = new AtomicInteger();
++
++    public AmethystSearchAlgorithm(Context context, LooperExecutor uiExecutor,
++            boolean addNoResultsMessage) {
++        mAppState = LauncherAppState.getInstance(context);
++        mResultHandler = new Handler(uiExecutor.getLooper());
++        mAddNoResultsMessage = addNoResultsMessage;
++        AmethystFileIndex.getInstance(context).warmUp();
++    }
++
++    @Override
++    public void cancel(boolean interruptActiveRequests) {
++        mGeneration.incrementAndGet();
++        if (interruptActiveRequests) {
++            mResultHandler.removeCallbacksAndMessages(null);
++        }
++    }
++
++    @Override
++    public void doSearch(String query, SearchCallback<AdapterItem> callback) {
++        final int generation = mGeneration.incrementAndGet();
++        mAppState.getModel().enqueueModelUpdateTask((taskController, dataModel, apps) -> {
++            if (mGeneration.get() != generation) {
++                return;
++            }
++            final Context context = mAppState.getContext();
++            final ArrayList<AdapterItem> appResults =
++                    DefaultAppSearchAlgorithm.getTitleMatchResult(context, apps.data, query);
++
++            final String trimmed = query == null ? "" : query.trim();
++            if (!appResults.isEmpty() || trimmed.length() < MIN_FALLBACK_QUERY_LENGTH) {
++                if (mAddNoResultsMessage && appResults.isEmpty()) {
++                    appResults.add(getEmptyMessageAdapterItem(query));
++                }
++                mResultHandler.post(() -> {
++                    if (mGeneration.get() == generation) {
++                        callback.onSearchResult(query, appResults);
++                    }
++                });
++                return;
++            }
++
++            // File indexing/ranking can trigger a MediaStore scan or index rebuild. Keep that off
++            // the Launcher model thread and discard stale answers after a newer query/cancel.
++            AmethystFileIndex.getInstance(context).searchAsync(trimmed, MAX_FILE_RESULTS, files -> {
++                if (mGeneration.get() != generation) {
++                    return;
++                }
++                final ArrayList<AdapterItem> result = new ArrayList<>();
++                if (!files.isEmpty()) {
++                    result.add(AmethystSearchItem.header(
++                            context.getString(R.string.amethyst_search_files_header)));
++                    for (AmethystFileDocument file : files) {
++                        result.add(AmethystSearchItem.file(context, file));
++                    }
++                }
++                result.add(AmethystSearchItem.action(
++                        AmethystSearchItem.Action.PLAY_STORE, trimmed));
++                result.add(AmethystSearchItem.action(
++                        AmethystSearchItem.Action.SEARCH_FILES, trimmed));
++                mResultHandler.post(() -> {
++                    if (mGeneration.get() == generation) {
++                        callback.onSearchResult(query, result);
++                    }
++                });
++            });
++        });
++    }
++
++    @AnyThread
++    private static AdapterItem getEmptyMessageAdapterItem(String query) {
++        final AdapterItem item = new AdapterItem(VIEW_TYPE_EMPTY_SEARCH);
++        final AppInfo placeHolder = new AppInfo();
++        placeHolder.title = query;
++        item.itemInfo = placeHolder;
++        return item;
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/search/AmethystSearchItem.java b/src/com/android/launcher3/allapps/search/AmethystSearchItem.java
+new file mode 100644
+index 0000000000..75b84d14fc
+--- /dev/null
++++ b/src/com/android/launcher3/allapps/search/AmethystSearchItem.java
+@@ -0,0 +1,106 @@
++/*
++ * SPDX-FileCopyrightText: 2026 AmethystOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.launcher3.allapps.search;
++
++import android.content.Context;
++
++import com.android.launcher3.R;
++import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
++
++import java.util.Objects;
++
++/**
++ * Extra search rows rendered by {@link AmethystSearchAdapterProvider}: file results and
++ * Play Store / Files fallback actions.
++ */
++public final class AmethystSearchItem extends AdapterItem {
++    public static final int VIEW_TYPE_SEARCH_HEADER = 1 << 10;
++    public static final int VIEW_TYPE_FILE_RESULT = 1 << 11;
++    public static final int VIEW_TYPE_SEARCH_ACTION = 1 << 12;
++
++    public enum Action {
++        PLAY_STORE,
++        SEARCH_FILES,
++    }
++
++    public final String key;
++    public final String title;
++    public final String subtitle;
++    public final int iconRes;
++    public final AmethystFileDocument file;
++    public final Action action;
++    public final String query;
++
++    private AmethystSearchItem(int viewType, String key, String title, String subtitle,
++            int iconRes, AmethystFileDocument file, Action action, String query) {
++        super(viewType);
++        this.key = key;
++        this.title = title;
++        this.subtitle = subtitle;
++        this.iconRes = iconRes;
++        this.file = file;
++        this.action = action;
++        this.query = query;
++    }
++
++    public static AmethystSearchItem header(String title) {
++        return new AmethystSearchItem(VIEW_TYPE_SEARCH_HEADER, "header:" + title,
++                title, null, 0, null, null, null);
++    }
++
++    public static AmethystSearchItem file(Context context, AmethystFileDocument document) {
++        return new AmethystSearchItem(VIEW_TYPE_FILE_RESULT, "file:" + document.id,
++                document.displayName, AmethystFileIndex.buildFileSubtitle(context, document),
++                R.drawable.ic_amethyst_file, document, null, null);
++    }
++
++    public static AmethystSearchItem action(Action action, String query) {
++        return new AmethystSearchItem(VIEW_TYPE_SEARCH_ACTION, "action:" + action.name(),
++                null, null, 0, null, action, query);
++    }
++
++    @Override
++    protected boolean isCountedForAccessibility() {
++        return viewType == VIEW_TYPE_FILE_RESULT || viewType == VIEW_TYPE_SEARCH_ACTION;
++    }
++
++    @Override
++    public boolean isSameAs(AdapterItem other) {
++        if (!(other instanceof AmethystSearchItem)) {
++            return false;
++        }
++        final AmethystSearchItem item = (AmethystSearchItem) other;
++        return viewType == item.viewType && Objects.equals(key, item.key);
++    }
++
++    @Override
++    public boolean isContentSame(AdapterItem other) {
++        if (!(other instanceof AmethystSearchItem)) {
++            return false;
++        }
++        final AmethystSearchItem item = (AmethystSearchItem) other;
++        if (viewType != item.viewType || !Objects.equals(key, item.key)
++                || !Objects.equals(title, item.title)
++                || !Objects.equals(subtitle, item.subtitle)
++                || iconRes != item.iconRes
++                || action != item.action
++                || !Objects.equals(query, item.query)) {
++            return false;
++        }
++        if (file == null) {
++            return item.file == null;
++        }
++        if (item.file == null) {
++            return false;
++        }
++        return file.id == item.file.id
++                && Objects.equals(file.displayName, item.file.displayName)
++                && Objects.equals(file.relativePath, item.file.relativePath)
++                && Objects.equals(file.mimeType, item.file.mimeType)
++                && file.sizeBytes == item.file.sizeBytes
++                && file.modifiedSeconds == item.file.modifiedSeconds;
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/search/AppsSearchContainerLayout.java b/src/com/android/launcher3/allapps/search/AppsSearchContainerLayout.java
+index 404943d13f..3dc7e2c041 100644
+--- a/src/com/android/launcher3/allapps/search/AppsSearchContainerLayout.java
++++ b/src/com/android/launcher3/allapps/search/AppsSearchContainerLayout.java
+@@ -136,7 +136,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
+     public void initializeSearch(ActivityAllAppsContainerView<?> appsView) {
+         mAppsView = appsView;
+         mSearchBarController.initialize(
+-                new DefaultAppSearchAlgorithm(getContext(), mLauncher.getUiExecutor(), true),
++                new AmethystSearchAlgorithm(getContext(), mLauncher.getUiExecutor(), true),
+                 this, mLauncher, this);
+     }
+ 

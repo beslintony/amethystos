@@ -62,7 +62,7 @@ index 126a7a4..32404f1 100644
      val buildVersionIncremental: String = SystemProperties.get(PROP_BUILD_VERSION_INCREMENTAL, "")
  
 diff --git a/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt b/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt
-index 2d7795f..7dc01e2 100644
+index 2d7795f..87c463f 100644
 --- a/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt
 +++ b/app/src/main/java/org/lineageos/updater/deviceinfo/UpdaterCard.kt
 @@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
@@ -241,13 +241,14 @@ index 2d7795f..7dc01e2 100644
                      )
  
                      Spacer(modifier = Modifier.width(markWidth * VERSION_MARK_SPACING_RATIO))
-@@ -280,7 +221,11 @@ fun UpdaterCard(
+@@ -280,7 +221,12 @@ fun UpdaterCard(
                  ) {
                      InfoColumn(
                          label = stringResource(R.string.header_build_version, buildVersion),
 -                        value = stringResource(R.string.header_android_version, androidVersion),
 +                        value = if (baseVersion.isNotEmpty() && baseVersion != buildVersion) {
-+                            "${stringResource(R.string.header_android_version, androidVersion)} · LOS $baseVersion"
++                            "${stringResource(R.string.header_android_version, androidVersion)} · " +
++                                "${stringResource(R.string.brand_name)} $buildVersion"
 +                        } else {
 +                            stringResource(R.string.header_android_version, androidVersion)
 +                        },

@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased (next build)
+
+- **About phone / Android version / Build number are AmethystOS-branded:** the
+  AmethystOS version row shows `0.6.4 (Android 17)`, Android version shows
+  `17 · AmethystOS 0.6.4`, and Build number shows
+  `AmethystOS 0.6.4 (CP2A.260605.016)` — no LineageOS wording in the UI. The
+  `ro.lineage.*` properties stay intact for OTA and MindTheGapps survival.
+- **App-drawer search finds more than installed apps:** when no app matches,
+  Trebuchet indexes local files from MediaStore and shows ranked file results
+  plus **Search Play Store** and **Search Files** actions. The in-memory index
+  uses NFKD/diacritic normalization, camelCase/digit tokenization, token
+  prefix matching, IDF weighting, trigram-narrowed bounded Levenshtein fuzzy
+  matching, phrase/order bonuses, recency and open-count boosts, and excludes
+  hidden files and `Android/data`, `Android/obb`, `Android/sandbox`. File
+  indexing and ranking run off the Launcher model thread with stale-result
+  cancellation.
+- **Lock screen shortcuts out of the box (One UI / iPhone style):** SystemUI
+  defaults to torch on the bottom-left and camera on the bottom-right; the
+  camera affordance launches the secure camera without unlocking. Legacy
+  upstream quick-affordance syncing was disabled (it auto-injected the QR
+  scanner into `bottom_end` and persisted home/wallet defaults), and a
+  one-time migration clears only those legacy artifacts from existing users
+  so the new torch/camera defaults apply after upgrade. The existing Settings
+  → Security & privacy → Lock screen → **Shortcuts** picker (provided by
+  ThemePicker) can still choose any affordance, including QR scanner.
+- **Launcher dexpreopt fix:** `PRODUCT_DEXPREOPT_SPEED_APPS` now names the
+  actual `Launcher3QuickStep` module instead of `TrebuchetQuickStep`.
+- **New patch:** `patches/0010-packages-apps-Launcher3.patch` (added to
+  `scripts/apply-patches.sh`); device-tree overlay/permission changes are in
+  `device/xiaomi/amethyst`.
+
 ## 0.6.4 (2026-12-14, built — pending on-device verification)
 
 > **EROFS amendment (same day):** after on-device proof (exp2 boots,
