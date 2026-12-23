@@ -7,6 +7,8 @@ ScreenRecoveryUI::SetColor() in screen_ui.cpp to the Calm Amethyst palette.
 """
 
 import argparse
+import subprocess
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -137,6 +139,13 @@ def main() -> None:
         print(f"Wrote {res_dir} ({w}x{h}): logo_image, logo_image_switch, fastbootd")
 
     patch_screen_ui(rec)
+    # Regenerate the modern recovery UI icons and proportional Noto Sans font
+    # atlases (replaces the old RobotoMono bitmap look).
+    subprocess.run([
+        sys.executable,
+        str(Path(__file__).with_name("gen-recovery-ui-assets.py")),
+        str(rec / "res-xxhdpi" / "images"),
+    ], check=True)
 
 
 if __name__ == "__main__":

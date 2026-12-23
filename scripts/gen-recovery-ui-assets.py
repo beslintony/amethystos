@@ -282,10 +282,12 @@ def _(d):
 
 # Modern UI font atlases and brand mark (generated only on the host).
 FONT_SPECS = [
-    # name, cell_w, cell_h, source_px, ttf file
-    ("am_font_body", 32, 64, 42, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
-    ("am_font_menu", 40, 80, 54, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
-    ("am_font_title", 48, 96, 64, "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf"),
+    # name, cell_w, cell_h, source_px, regular/bold TTF files
+    # Noto Sans is proportional and much easier to read than the old monospace
+    # atlases. Wider cells keep every glyph inside its minui character cell.
+    ("am_font_body", 44, 68, 40, "NotoSans-Regular.ttf", "NotoSans-Bold.ttf"),
+    ("am_font_menu", 44, 76, 42, "NotoSans-Regular.ttf", "NotoSans-Bold.ttf"),
+    ("am_font_title", 68, 112, 64, "NotoSans-Regular.ttf", "NotoSans-Bold.ttf"),
 ]
 
 
@@ -297,13 +299,15 @@ def gen_font_atlas(out, name, cell_w, cell_h, px_size, ttf_dir, regular_file, bo
         ascent, descent = font.getmetrics()
         # Fixed baseline per row so every glyph sits on the same line.
         baseline = row * cell_h + (cell_h + ascent - descent) // 2
-        advance = font.getlength("M")
-        pen_x = (cell_w - advance) / 2.0
         for idx in range(96):
             ch = chr(0x20 + idx)
             cell_x = idx * cell_w
             if ch == " ":
                 continue
+            # Center each glyph independently; a monospace "M" advance would
+            # clip wide proportional glyphs into neighbouring cells.
+            advance = font.getlength(ch)
+            pen_x = (cell_w - advance) / 2.0
             draw.text((cell_x + pen_x, baseline), ch, font=font, fill=255, anchor="ls")
             # Validate each glyph stays inside its cell.
             bx = draw.textbbox((cell_x + pen_x, baseline), ch, font=font, anchor="ls")
@@ -361,8 +365,8 @@ def main():
         assert small.mode == "L" and small.size == (SIZE, SIZE)
         small.save(os.path.join(out, name + ".png"), optimize=True)
     ttf_dir = os.environ.get(
-        "ROBOTOMONO_DIR",
-        os.path.expanduser("~/android/amethyst/lineage-24.0/external/roboto-mono/fonts/ttf"),
+        "RECOVERY_UI_FONT_DIR",
+        "/usr/share/fonts/truetype/noto",
     )
     for spec in FONT_SPECS:
         gen_font_atlas(out, spec[0], spec[1], spec[2], spec[3], ttf_dir, spec[4], spec[5])
