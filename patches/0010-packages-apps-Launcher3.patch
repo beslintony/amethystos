@@ -1480,10 +1480,10 @@ index 0000000000..661bd1f1b2
 +}
 diff --git a/src/com/android/launcher3/allapps/search/AmethystSearchAdapterProvider.java b/src/com/android/launcher3/allapps/search/AmethystSearchAdapterProvider.java
 new file mode 100644
-index 0000000000..ede3e27304
+index 0000000000..48a8cb42d9
 --- /dev/null
 +++ b/src/com/android/launcher3/allapps/search/AmethystSearchAdapterProvider.java
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,151 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 AmethystOS
 + * SPDX-License-Identifier: Apache-2.0
@@ -1588,7 +1588,9 @@ index 0000000000..ede3e27304
 +            return;
 +        }
 +        if (intent != null) {
-+            mLauncher.startActivitySafely(view, intent, null);
++            // Pass a null launching view: QuickstepLauncher's launch-options path expects the
++            // view tag to be an ItemInfo, while these rows are tagged with AmethystSearchItem.
++            mLauncher.startActivitySafely(null, intent, null);
 +        }
 +    }
 +
