@@ -51,7 +51,7 @@ To avoid maintaining full forks of large LineageOS repositories, small UI/brandi
 | `0004-packages-apps-LineageParts.patch` | `packages/apps/LineageParts` | Empty `stats_lineage_url` early return in `StatsUploadJobService` (prevents retry loop when telemetry URL is cleared) |
 | `0005-vendor-lineage.patch` | `vendor/lineage` | Sets `ro.lineagelegal.url` to `https://beslintony.github.io/amethystos/legal.html` |
 | `0010-packages-apps-Launcher3.patch` | `packages/apps/Launcher3` | App-drawer search falls back to indexed local files + Play Store/Files search actions when no installed app matches; full-width result rows and open-count/recency/fuzzy file ranking |
-| `0011-hardware-qcom-caf-bootctrl.patch` | `hardware/qcom-caf/bootctrl` | Runs the recovery `android.hardware.boot-service.qti.recovery` in the `recovery` SELinux domain (seclabel) instead of the vendor `hal_bootctl_default` domain, avoiding a Treble file-context violation from the recovery-ramdisk `/system/bin/hw` path |
+| `0011-hardware-qcom-caf-bootctrl.patch` | `hardware/qcom-caf/bootctrl` | Runs the recovery `android.hardware.boot-service.qti.recovery` in its own `hal_bootctl_recovery` coredomain (seclabel) instead of the vendor `hal_bootctl_default` domain, avoiding a Treble file-context violation from the recovery-ramdisk `/system/bin/hw` path |
 
 Recovery branding (`bootable/recovery` PNGs + Calm Amethyst `screen_ui.cpp` colors) is applied reproducibly via `./scripts/rebrand-recovery.py`.
 
