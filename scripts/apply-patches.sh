@@ -21,6 +21,7 @@ declare -a MAP=(
     "bootable/recovery|0006-bootable-recovery.patch"
     "system/update_engine|0009-system-update_engine.patch"
     "packages/apps/Launcher3|0010-packages-apps-Launcher3.patch"
+    "hardware/qcom-caf/bootctrl|0011-hardware-qcom-caf-bootctrl.patch"
 )
 
 for entry in "${MAP[@]}"; do
